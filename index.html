@@ -1,0 +1,2817 @@
+<!DOCTYPE html>
+<html lang="hu" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#080c14">
+    <meta name="application-name" content="FM27 Stáb Elemző">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2310b981'/%3E%3Cpath d='M16 36h8v14h-8zM28 24h8v26h-8zM40 14h8v36h-8z' fill='%23080c14'/%3E%3C/svg%3E">
+    <title>FM27 Stáb Elemző & Összehasonlító (v6.2)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        fm: {
+                            bg: '#080c14',
+                            panel: '#101726',
+                            card: '#151e31',
+                            border: '#23304a',
+                            accent: '#10b981',
+                            cyan: '#06b6d4',
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        body {
+            background-color: #080c14;
+            color: #e2e8f0;
+            font-family: 'Inter', sans-serif;
+        }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #0c1220; }
+        ::-webkit-scrollbar-thumb { background: #26344f; border-radius: 6px; }
+        ::-webkit-scrollbar-thumb:hover { background: #3b4f75; }
+        .tabular-nums { font-variant-numeric: tabular-nums; }
+        @keyframes toastIn {
+            from { opacity: 0; transform: translateY(14px) scale(0.96); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .toast-anim { animation: toastIn 0.2s ease-out forwards; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-emerald-500/30 selection:text-emerald-200">
+
+    <!-- ======================== TOP NAVIGATION ======================== -->
+    <header class="sticky top-0 z-30 bg-fm-panel/95 backdrop-blur border-b border-fm-border shadow-xl">
+        <div class="max-w-[1680px] mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+            <!-- Brand -->
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-cyan-600 flex items-center justify-center shadow-lg shadow-emerald-500/20 shrink-0">
+                    <svg class="w-5 h-5 text-slate-950" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white flex items-center gap-2">
+                        FM27 Stáb Elemző
+                        <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">v6.2</span>
+                    </h1>
+                    <p class="text-[11px] text-slate-400 hidden xl:block" id="header-club-meta">Saját stáb • Jelöltek • 9 kategóriás csillagmotor • Világismeret</p>
+                </div>
+            </div>
+
+            <!-- Main Tabs -->
+            <nav class="flex items-center gap-1 bg-slate-900/90 p-1 rounded-xl border border-fm-border overflow-x-auto max-w-full">
+                <button onclick="switchTab('own')" id="tab-btn-own" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap">Saját személyzet</button>
+                <button onclick="switchTab('leadership')" id="tab-btn-leadership" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap">Vezetők & Orvosi</button>
+                <button onclick="switchTab('coaches')" id="tab-btn-coaches" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap">Edzők</button>
+                <button onclick="switchTab('scouts')" id="tab-btn-scouts" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap">Felderítők</button>
+                <button onclick="switchTab('world')" id="tab-btn-world" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap">Világismeret</button>
+                <button onclick="switchTab('compare')" id="tab-btn-compare" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap">
+                    Összehasonlítás <span id="badge-compare" class="ml-1 px-1.5 py-0.2 rounded-full bg-cyan-500/20 text-cyan-300 font-mono text-[10px]">0</span>
+                </button>
+                <button onclick="switchTab('shortlist')" id="tab-btn-shortlist" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap">
+                    Rövidlista <span id="badge-shortlist" class="ml-1 px-1.5 py-0.2 rounded-full bg-amber-500/20 text-amber-300 font-mono text-[10px]">0</span>
+                </button>
+                <button onclick="switchTab('import')" id="tab-btn-import" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap">Adatbetöltés</button>
+            </nav>
+
+            <!-- Live Counts -->
+            <div class="hidden 2xl:flex items-center gap-3 text-[11px] font-mono bg-slate-900 px-3 py-1.5 rounded-xl border border-fm-border">
+                <span class="text-slate-400">Saját: <strong class="text-emerald-400" id="header-own-count">0</strong></span>
+                <span class="text-slate-700">|</span>
+                <span class="text-slate-400">Jelöltek: <strong class="text-cyan-400" id="header-cand-count">0</strong></span>
+            </div>
+        </div>
+    </header>
+
+    <!-- ======================== MAIN CONTENT ======================== -->
+    <main class="flex-1 max-w-[1680px] w-full mx-auto px-3 sm:px-5 py-4">
+
+        <!-- Warning banner when opened directly via file:/// -->
+        <div id="file-protocol-warning" class="hidden mb-4 bg-amber-950/80 border border-amber-500/50 rounded-2xl p-4 text-xs text-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-1">
+                <p class="font-bold text-amber-300 text-sm">⚠ Helyi fájlból (file:///) nyitottad meg az oldalt</p>
+                <p>A Chrome biztonsági okokból blokkolja a <code>.fm</code> mentésolvasót, a tartós mappacsatolást és az alkalmazásként való telepítést, ha közvetlenül kattintasz a HTML fájlra. Indítsd a mellékelt <strong>FM27_Indito.bat</strong> fájllal (<code>http://localhost:8765</code>)!</p>
+            </div>
+        </div>
+
+        <!-- ==================== TAB 1: SAJÁT SZEMÉLYZET ==================== -->
+        <section id="view-own" class="space-y-4">
+            <div class="bg-fm-panel border border-fm-border rounded-2xl p-4 shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-base font-bold text-white flex items-center gap-2">
+                        Saját klub személyzete
+                        <span id="own-club-pill" class="text-xs font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Minta klub</span>
+                    </h2>
+                    <p class="text-xs text-slate-400 mt-0.5">Kattints bármelyik stábtagra a teljes profil megnyitásához, vagy a 🔍 ikonra az adott szerepkör jelöltjeinek megnyitásához.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <div class="flex bg-slate-900 p-1 rounded-xl border border-fm-border text-xs">
+                        <button onclick="setOwnTeamFilter('ALL')" id="own-team-ALL" class="own-team-btn px-3 py-1.5 rounded-lg font-semibold">Összes</button>
+                        <button onclick="setOwnTeamFilter('Felnőtt')" id="own-team-Felnőtt" class="own-team-btn px-3 py-1.5 rounded-lg font-semibold">Felnőtt</button>
+                        <button onclick="setOwnTeamFilter('Tartalék')" id="own-team-Tartalék" class="own-team-btn px-3 py-1.5 rounded-lg font-semibold">Tartalék</button>
+                        <button onclick="setOwnTeamFilter('U19')" id="own-team-U19" class="own-team-btn px-3 py-1.5 rounded-lg font-semibold">U19</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Coaching Coverage Summary (9 categories) -->
+            <div class="bg-fm-panel border border-fm-border rounded-2xl p-4 shadow-xl space-y-3">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Felnőtt edzői stáb — 9 kategória lefedettség (legjobb csillag)</h3>
+                    <button onclick="switchTab('coaches')" class="text-xs font-semibold text-emerald-400 hover:text-emerald-300">Edzők keresése →</button>
+                </div>
+                <div id="own-coaching-summary" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-9 gap-2"></div>
+            </div>
+
+            <!-- Own Staff Categorized Sections -->
+            <div id="own-staff-grid" class="space-y-5"></div>
+        </section>
+
+        <!-- ==================== TAB 2/3/4: RECRUITMENT VIEW (LEADERSHIP / COACHES / SCOUTS) ==================== -->
+        <section id="view-recruit" class="hidden space-y-4">
+            <!-- Top Filter & Role Bar -->
+            <div class="bg-fm-panel border border-fm-border rounded-2xl p-4 shadow-xl space-y-3">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                    <!-- Role / Category Selector -->
+                    <div class="flex flex-wrap items-center gap-2.5 flex-1">
+                        <label id="recruit-role-label" for="recruit-role-select" class="text-xs font-bold uppercase tracking-wider text-slate-400">Szerepkör:</label>
+                        <select id="recruit-role-select" onchange="onRecruitRoleChange()" class="bg-slate-900 border border-slate-700 text-white text-sm font-semibold rounded-xl px-3.5 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500 min-w-[240px]"></select>
+
+                        <select id="recruit-sort-select" onchange="renderRecruitView()" class="bg-slate-900 border border-slate-700 text-cyan-300 text-xs font-semibold rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-cyan-500">
+                            <option value="score">Rendezés: Szerepkör pont ↓</option>
+                            <option value="ddm">Rendezés: DDM ↓</option>
+                            <option value="jobRating">Rendezés: Szerepkör ismeret ↓</option>
+                            <option value="knowledge">Rendezés: Ismert nemzetek ↓</option>
+                            <option value="age">Rendezés: Kor ↑</option>
+                        </select>
+                    </div>
+
+                    <!-- Search & Checkboxes -->
+                    <div class="flex flex-wrap items-center gap-3">
+                        <input type="text" id="recruit-search" oninput="renderRecruitView()" placeholder="Keresés (név, klub, ország)..." class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 w-48 sm:w-56">
+                        <label class="inline-flex items-center gap-1.5 text-xs text-emerald-300 font-semibold cursor-pointer select-none bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-1.5 rounded-xl" title="Csak azok a jelöltek, akiknél a kiválasztott szerepkör ismertsége 10 felett van">
+                            <input type="checkbox" id="filter-known-role" checked onchange="renderRecruitView()" class="w-3.5 h-3.5 rounded text-emerald-500 bg-slate-900 border-slate-600">
+                            <span>Ismert szerepkör (&gt;10)</span>
+                        </label>
+                        <label class="inline-flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer select-none">
+                            <input type="checkbox" id="filter-free-only" onchange="renderRecruitView()" class="w-3.5 h-3.5 rounded text-emerald-500 bg-slate-900 border-slate-600">
+                            <span>Csak szabad</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Own Baseline Banner -->
+                <div id="recruit-baseline-banner" class="bg-slate-900/80 border border-fm-border rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs"></div>
+            </div>
+
+            <!-- Two-Column Workspace: Left Candidate List + Right Detailed Analysis -->
+            <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+                <!-- Left List -->
+                <div class="xl:col-span-5 bg-fm-panel border border-fm-border rounded-2xl shadow-xl overflow-hidden flex flex-col">
+                    <div class="px-4 py-2.5 bg-slate-900/70 border-b border-fm-border flex items-center justify-between text-xs text-slate-400">
+                        <span>Találatok: <strong class="text-white font-mono" id="recruit-count">0</strong> fő <span id="recruit-hidden-note" class="text-slate-500 ml-1"></span></span>
+                        <span class="text-[11px] text-slate-500">Top 80 megjelenítve</span>
+                    </div>
+                    <div id="recruit-compare-bar" class="hidden px-3 py-2 bg-cyan-950/60 border-b border-cyan-500/30 flex flex-wrap items-center justify-between gap-2 text-xs"></div>
+                    <div id="recruit-list" class="divide-y divide-fm-border/50 max-h-[680px] overflow-y-auto"></div>
+                </div>
+
+                <!-- Right Detail Panel -->
+                <div class="xl:col-span-7 bg-fm-panel border border-fm-border rounded-2xl p-4 sm:p-5 shadow-xl sticky top-[70px]" id="recruit-detail-panel">
+                    <p class="text-sm text-slate-500 text-center py-12">Válassz ki egy jelöltet a bal oldali listából.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 5: VILÁGISMERET ==================== -->
+        <section id="view-world" class="hidden space-y-4">
+            <!-- Header & Continent Filters -->
+            <div class="bg-fm-panel border border-fm-border rounded-2xl p-4 shadow-xl space-y-3">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-base font-bold text-white">Felderítői Világismeret & Youth Rating Elemző</h2>
+                        <p class="text-xs text-slate-400 mt-0.5">A saját felderítőid által ismert és hiányzó országok kontinensenként, FM Youth Rating fontossági besorolással és automatikus jelöltajánlóval.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="world-status-filter" onchange="renderWorldKnowledgeTab()" class="bg-slate-900 border border-slate-700 text-xs font-semibold text-white rounded-xl px-3 py-2">
+                            <option value="all">Minden ország</option>
+                            <option value="known">Csak ismert országok</option>
+                            <option value="missing">Csak hiányzó országok</option>
+                        </select>
+                        <input type="text" id="world-search" oninput="renderWorldKnowledgeTab()" placeholder="Ország keresése..." class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 w-44">
+                    </div>
+                </div>
+
+                <!-- Continent Filter Pills -->
+                <div id="world-continent-pills" class="flex flex-wrap gap-1.5 pt-2 border-t border-fm-border/60"></div>
+            </div>
+
+            <!-- Recommendations & Scout Suggestions -->
+            <div id="world-recommendations" class="bg-fm-panel border border-fm-border rounded-2xl p-4 shadow-xl space-y-4"></div>
+
+            <!-- Continents Country Grid -->
+            <div id="world-continents-container" class="space-y-4"></div>
+        </section>
+
+        <!-- ==================== TAB 6: ÖSSZEHASONLÍTÁS ==================== -->
+        <section id="view-compare" class="hidden space-y-4">
+            <div class="bg-fm-panel border border-fm-border rounded-2xl p-4 shadow-xl flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-base font-bold text-white">Többes Összehasonlítás</h2>
+                    <p class="text-xs text-slate-400">Hasonlíts össze egyszerre több jelöltet és saját stábtagot egymás mellett.</p>
+                </div>
+                <button onclick="clearCompare()" class="px-3 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 text-xs font-semibold">Összehasonlítás ürítése</button>
+            </div>
+            <div id="compare-container" class="bg-fm-panel border border-fm-border rounded-2xl p-4 shadow-xl overflow-x-auto"></div>
+        </section>
+
+        <!-- ==================== TAB 7: RÖVIDLISTA ==================== -->
+        <section id="view-shortlist" class="hidden space-y-4">
+            <div class="bg-fm-panel border border-fm-border rounded-2xl p-4 shadow-xl flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-base font-bold text-white">Rövidlista (Kiválasztott célpontok)</h2>
+                    <p class="text-xs text-slate-400">Mentsd el ide a legjobb jelölteket, másold ki a nevüket vagy az Egyedi azonosítójukat (UID) a játékbeli kereséshez.</p>
+                </div>
+                <button onclick="clearShortlist()" class="px-3 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 text-xs font-semibold">Rövidlista ürítése</button>
+            </div>
+            <div id="shortlist-container" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div>
+        </section>
+
+        <!-- ==================== TAB 8: ADATBETÖLTÉS ==================== -->
+        <section id="view-import" class="hidden space-y-5">
+
+            <!-- QUICK 1-CLICK FOLDER LOADER -->
+            <div class="bg-gradient-to-br from-emerald-950/60 via-fm-panel to-cyan-950/40 border border-emerald-500/40 rounded-2xl p-5 shadow-xl space-y-4">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-base font-extrabold text-white flex items-center gap-2">
+                            ⚡ Gyors betöltés (Legutóbbi fájl automatikusan mappából)
+                        </h2>
+                        <p class="text-xs text-slate-300 mt-0.5">Válaszd ki a <code class="text-emerald-300">games</code> és az <code class="text-cyan-300">exports</code> mappát, és a program automatikusan a legfrissebb dátumú <code class="text-emerald-300">.fm</code> és <code class="text-cyan-300">.html</code> fájlt tölti be.</p>
+                    </div>
+                    <button onclick="refreshBothQuickFolders()" id="btn-refresh-both" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs shadow-lg shadow-emerald-500/20 transition-all shrink-0">
+                        🔄 Mindkettő frissítése (.fm + HTML)
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    <!-- Games Folder (.fm) -->
+                    <div class="bg-slate-950/70 border border-fm-border rounded-xl p-4 space-y-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs font-bold text-emerald-400 uppercase tracking-wider">1. Saját mentés (.fm mappa)</span>
+                            <span id="status-dir-games" class="text-[11px] font-mono text-slate-400">Nincs csatolva</span>
+                        </div>
+                        <div class="flex items-center gap-2 bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5">
+                            <code class="text-[11px] text-slate-300 truncate flex-1 select-all">C:\Users\takac\Documents\Sports Interactive\Football Manager 27\games</code>
+                            <button onclick="copyPath('C:\\Users\\takac\\Documents\\Sports Interactive\\Football Manager 27\\games')" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-semibold text-slate-200 shrink-0">Másol</button>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="pickQuickFolder('games')" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold transition-all">📂 Mappa választása / csatolása</button>
+                            <button onclick="loadLatestFromFolder('games')" id="btn-load-latest-games" class="px-3 py-2 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 text-xs font-bold transition-all">⚡ Legutóbbi .fm betöltése</button>
+                        </div>
+                        <input type="file" id="fallback-dir-games" webkitdirectory directory multiple class="hidden" onchange="handleFallbackDir(event, 'games')">
+                    </div>
+
+                    <!-- Exports Folder (.html) -->
+                    <div class="bg-slate-950/70 border border-fm-border rounded-xl p-4 space-y-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs font-bold text-cyan-400 uppercase tracking-wider">2. Exportok (.html mappa)</span>
+                            <span id="status-dir-exports" class="text-[11px] font-mono text-slate-400">Nincs csatolva</span>
+                        </div>
+                        <div class="flex items-center gap-2 bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5">
+                            <code class="text-[11px] text-slate-300 truncate flex-1 select-all">C:\Users\takac\Documents\Sports Interactive\Football Manager 27\exports</code>
+                            <button onclick="copyPath('C:\\Users\\takac\\Documents\\Sports Interactive\\Football Manager 27\\exports')" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-semibold text-slate-200 shrink-0">Másol</button>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="pickQuickFolder('exports')" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold transition-all">📂 Mappa választása / csatolása</button>
+                            <button onclick="loadLatestFromFolder('exports')" id="btn-load-latest-exports" class="px-3 py-2 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 text-xs font-bold transition-all">⚡ Legutóbbi HTML betöltése</button>
+                        </div>
+                        <input type="file" id="fallback-dir-exports" webkitdirectory directory multiple class="hidden" onchange="handleFallbackDir(event, 'exports')">
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECTION A: DIRECT .FM SAVE + HYBRID UID LOADER -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <div class="lg:col-span-6 bg-fm-panel border border-fm-border rounded-2xl p-5 shadow-xl space-y-4">
+                    <div class="flex items-center justify-between gap-2">
+                        <h3 class="text-sm font-bold text-white">A) Közvetlen .fm mentés olvasó (Pyodide + fmsave)</h3>
+                        <span id="fm-reader-status" class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">Készen áll</span>
+                    </div>
+                    <p class="text-xs text-slate-400">Helyben, a böngészőben olvassa ki a `.fm` mentésből a saját klubod stábját (Felnőtt/Tartalék/U19), a 22 tulajdonságot, a 14 szerepkör-ismeretet, a személyiségeket és az országonkénti világismeretet (`save.nations()`). A többi stábtag rejtett indexben marad.</p>
+
+                    <div id="fm-dropzone" onclick="document.getElementById('fm-file-input').click()" class="border-2 border-dashed border-slate-700 hover:border-emerald-500/70 bg-slate-900/50 rounded-xl p-6 text-center cursor-pointer transition-all">
+                        <p class="text-sm font-semibold text-white">Húzd ide a .fm mentést, vagy kattints a tallózáshoz</p>
+                        <p class="text-[11px] text-slate-400 mt-1" id="fm-save-info">Nincs betöltött .fm mentés (első indításkor ~6-10 mp a Python motor betöltése)</p>
+                        <input type="file" id="fm-file-input" accept=".fm" class="hidden" onchange="handleFmFile(event.target.files[0])">
+                    </div>
+
+                    <!-- Hybrid UID loader -->
+                    <div class="pt-3 border-t border-fm-border space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <h4 class="text-xs font-bold text-cyan-400 uppercase tracking-wider">Hibrid Jelöltbetöltő (Unique ID lista → .fm index)</h4>
+                            <span id="fm-index-count" class="text-[11px] font-mono text-slate-400">Index: 0 fő</span>
+                        </div>
+                        <p class="text-[11px] text-slate-400">Tölts fel egy 1 oszlopos `Unique ID` HTML/CSV exportot a játék Staff Search képernyőjéről — a program csak ezeket a jelölteket oldja fel a `.fm` mentésből (100% tiszta játék).</p>
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="document.getElementById('hybrid-uid-file').click()" class="px-3 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 text-xs font-semibold">📄 UID HTML/CSV fájl betöltése</button>
+                            <input type="file" id="hybrid-uid-file" accept=".html,.htm,.csv,.txt" class="hidden" onchange="handleHybridUidFile(event.target.files[0])">
+                        </div>
+                        <div class="flex gap-2">
+                            <textarea id="hybrid-uid-paste" rows="2" placeholder="Vagy illessz be ide Unique ID-kat soronként / vesszővel..." class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-white placeholder-slate-500"></textarea>
+                            <button onclick="applyHybridUidPaste()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold shrink-0">Betölt</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SECTION B: CLASSIC CSV / HTML IMPORTER -->
+                <div class="lg:col-span-6 bg-fm-panel border border-fm-border rounded-2xl p-5 shadow-xl space-y-4">
+                    <h3 class="text-sm font-bold text-white">B) Klasszikus CSV / HTML betöltő (teljes export)</h3>
+                    <p class="text-xs text-slate-400">Ha nem `.fm` mentésből dolgozol, itt hagyományos FM27 `Ctrl+P` HTML vagy CSV (akár `fmsave` CSV) fájlból is betöltheted a saját stábodat vagy a jelölteket.</p>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div onclick="document.getElementById('csv-own-input').click()" class="border border-dashed border-slate-700 hover:border-emerald-500 bg-slate-900/50 rounded-xl p-4 text-center cursor-pointer transition-all">
+                            <p class="text-xs font-bold text-emerald-400">Saját stáb (CSV / HTML)</p>
+                            <p class="text-[11px] text-slate-400 mt-1">Kattints a tallózáshoz</p>
+                            <input type="file" id="csv-own-input" accept=".csv,.html,.htm,.txt" class="hidden" onchange="handleClassicFile(event.target.files[0], 'own')">
+                        </div>
+                        <div onclick="document.getElementById('csv-cand-input').click()" class="border border-dashed border-slate-700 hover:border-cyan-500 bg-slate-900/50 rounded-xl p-4 text-center cursor-pointer transition-all">
+                            <p class="text-xs font-bold text-cyan-400">Jelöltek (CSV / HTML)</p>
+                            <p class="text-[11px] text-slate-400 mt-1">Kattints a tallózáshoz</p>
+                            <input type="file" id="csv-cand-input" accept=".csv,.html,.htm,.txt" class="hidden" onchange="handleClassicFile(event.target.files[0], 'candidates')">
+                        </div>
+                    </div>
+
+                    <div class="pt-3 border-t border-fm-border flex flex-wrap items-center justify-between gap-2">
+                        <button onclick="loadDemoData()" class="px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs font-semibold">
+                            ⚡ Demó adatbázis betöltése
+                        </button>
+                        <button onclick="clearAllData()" class="px-3.5 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 text-xs font-semibold">
+                            Minden adat törlése
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ======================== STAFF PROFILE MODAL ======================== -->
+    <div id="profile-modal" onclick="if(event.target===this) closeProfileModal()" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+        <div class="bg-fm-panel border border-fm-border rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto shadow-2xl p-5 space-y-4" id="profile-modal-body"></div>
+    </div>
+
+    <!-- ======================== TOAST CONTAINER ======================== -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ======================== PYODIDE WEB WORKER SOURCE ======================== -->
+    <script id="fm-worker-source" type="text/plain">
+let pyodide = null;
+let readyPromise = null;
+
+const READER_PY = `
+import dataclasses, gc, math, fmsave
+from fmsave import export
+
+NATIVE_20 = frozenset({"adaptability", "authority", "working_with_youngsters"})
+BOARD_JOBS = frozenset({
+    "owner", "chairperson", "chairman", "president", "director",
+    "managing_director", "board_member", "chief_executive"
+})
+
+JOB_RATING_FIELDS = (
+    "fitness_coach", "goalkeeping_coach", "set_piece_coach", "loan_manager",
+    "physio", "sports_scientist", "director_of_football", "technical_director",
+    "manager", "assistant_manager", "coach", "head_of_youth_development",
+    "scout", "chief_data_analyst"
+)
+
+def _conv_attr(key, raw):
+    if raw is None:
+        return 0
+    try:
+        val = float(raw)
+        if math.isnan(val):
+            return 0
+        if key in NATIVE_20:
+            return round(max(0.0, min(20.0, val)), 1)
+        return round(max(0.0, min(20.0, val / 5.0)), 1)
+    except Exception:
+        return 0
+
+def _job_label(job):
+    if not job:
+        return ""
+    s = str(job).strip()
+    if s.lower() == "unknown":
+        return ""
+    return s.replace("_", " ").title()
+
+def _is_board_job(job):
+    if not job:
+        return False
+    return str(job).strip().lower().replace(" ", "_") in BOARD_JOBS
+
+def _derive_personality(p_dict, det):
+    prof = p_dict.get("professionalism") or 10
+    amb = p_dict.get("ambition") or 10
+    loy = p_dict.get("loyalty") or 10
+    pres = p_dict.get("pressure") or 10
+    sport = p_dict.get("sportsmanship") or 10
+    temp = p_dict.get("temperament") or 10
+    det_v = det or 10
+    if prof >= 18 and amb >= 14 and det_v >= 14 and pres >= 14 and sport >= 12 and temp >= 12:
+        return "Tökéletes profi"
+    if prof >= 18 and temp >= 10:
+        return "Kőkemény profi"
+    if prof >= 15 and amb >= 15:
+        return "Nagyon profi"
+    if prof >= 15:
+        return "Profi"
+    if det_v >= 18 and amb >= 12:
+        return "Rendkívül elszánt"
+    if det_v >= 15:
+        return "Elszánt"
+    if amb >= 16 and loy <= 9:
+        return "Nagyon ambiciózus"
+    if amb >= 15:
+        return "Ambiciózus"
+    if loy >= 17:
+        return "Nagyon hűséges"
+    if sport >= 16:
+        return "Sportszerű"
+    if pres >= 16:
+        return "Nyugodt"
+    return "Kiegyensúlyozott"
+
+def _extract_personality(row, rec, det):
+    p_obj = getattr(row, "personality", None)
+    p_dict = {}
+    if p_obj is not None:
+        for k in ("adaptability", "ambition", "controversy", "loyalty", "pressure", "professionalism", "sportsmanship", "temperament"):
+            v = getattr(p_obj, k, None)
+            if v is not None:
+                p_dict[k] = int(v)
+    elif isinstance(rec.get("personality"), dict):
+        for k, v in rec["personality"].items():
+            if v is not None:
+                try: p_dict[k] = int(v)
+                except Exception: pass
+    if not p_dict:
+        return "Ismeretlen", {}
+    return _derive_personality(p_dict, det), p_dict
+
+def _extract_job_ratings(row, rec):
+    jr_obj = getattr(row, "job_ratings", None)
+    out = {}
+    if jr_obj is not None:
+        for f in dataclasses.fields(jr_obj):
+            v = getattr(jr_obj, f.name, None)
+            if v is not None:
+                try: out[f.name] = int(v)
+                except Exception: pass
+    elif isinstance(rec.get("job_ratings"), dict):
+        for k, v in rec["job_ratings"].items():
+            if v is not None:
+                try: out[k] = int(v)
+                except Exception: pass
+    return out
+
+def _extract_knowledge(row, rec, nation_db_map):
+    sk_obj = getattr(row, "scouting_knowledge", None)
+    items = []
+    if sk_obj is not None:
+        for entry in sk_obj:
+            nid = getattr(entry, "nation_id", None)
+            raw = getattr(entry, "raw_knowledge", None)
+            if nid is None or raw is None:
+                continue
+            pct = max(1, min(100, int(round(float(raw)))))
+            db_id = nation_db_map.get(int(nid))
+            items.append({"nationId": int(nid), "dbId": db_id, "nation": f"Nation #{nid}", "pct": pct})
+    elif isinstance(rec.get("scouting_knowledge"), list):
+        for entry in rec["scouting_knowledge"]:
+            if not isinstance(entry, dict):
+                continue
+            nid = entry.get("nation_id")
+            raw = entry.get("raw_knowledge")
+            if nid is None or raw is None:
+                continue
+            pct = max(1, min(100, int(round(float(raw)))))
+            db_id = nation_db_map.get(int(nid))
+            items.append({"nationId": int(nid), "dbId": db_id, "nation": f"Nation #{nid}", "pct": pct})
+    items.sort(key=lambda x: -x["pct"])
+    return items
+
+def read_fm_staff(path):
+    gc.collect()
+    with fmsave.open(path) as save:
+        info = save.info
+        clock = info.game_date
+        try:
+            managed = save.managed_clubs()
+        except Exception:
+            managed = ()
+        club = managed[0] if managed else None
+        club_uid = club.club_uid if club is not None else None
+        club_name = club.club_name if club is not None else ""
+
+        nation_db_map = {}
+        nation_debug = []
+        try:
+            nations_fn = getattr(save, "nations", None)
+            if callable(nations_fn):
+                for n in nations_fn():
+                    nid = getattr(n, "nation_id", None)
+                    db_id = getattr(n, "database_id", None)
+                    if nid is not None and db_id is not None:
+                        nation_db_map[int(nid)] = int(db_id)
+                nation_debug.append(f"nations={len(nation_db_map)}")
+            else:
+                nation_debug.append("no_nations_fn")
+        except Exception as e:
+            nation_debug.append(f"nations_err={type(e).__name__}:{str(e)[:60]}")
+
+        discover = getattr(save, "staff_candidates", None)
+        use_candidates = callable(discover)
+        table = discover() if use_candidates else save.staff()
+
+        attr_keys = tuple(f.name for f in dataclasses.fields(fmsave.StaffAttributes))
+        out = []
+
+        if use_candidates:
+            for row in table:
+                if getattr(row, "is_human_manager", False):
+                    continue
+                rec = export.record_to_dict(row, json_ready=True)
+                appts = rec.get("appointments") or []
+                raw_jobs = [str(a.get("job") or "").strip().lower() for a in appts if a.get("job") and str(a.get("job")).lower() != "unknown"]
+                if raw_jobs and all(_is_board_job(j) for j in raw_jobs):
+                    continue
+
+                raw_attrs = rec.get("attributes") or {}
+                attrs = {k: _conv_attr(k, raw_attrs.get(k)) for k in attr_keys}
+                if "people_management" in attrs:
+                    attrs["man_management"] = attrs["people_management"]
+                if "analysing_data" in attrs:
+                    attrs["analyzing_data"] = attrs["analysing_data"]
+
+                is_own = False
+                own_team = "Felnőtt"
+                own_job = ""
+                wage = ""
+                contract_end = ""
+                clubs = []
+                jobs = []
+                for a in appts:
+                    if _is_board_job(a.get("job")):
+                        continue
+                    c_name = a.get("club_name") or a.get("nation_name") or ""
+                    j_name = _job_label(a.get("job"))
+                    if c_name: clubs.append(c_name)
+                    if j_name: jobs.append(j_name)
+                    if club_uid is not None and a.get("club_uid") == club_uid:
+                        is_own = True
+                        own_job = j_name or own_job
+                        t_name = str(a.get("team_name") or "").lower()
+                        t_slot = a.get("team_slot")
+                        if "u19" in t_name or "u18" in t_name or "u21" in t_name or "youth" in t_name or "ifi" in t_name or t_slot == 2:
+                            own_team = "U19"
+                        elif "res" in t_name or "ii" in t_name or "b team" in t_name or "tartalék" in t_name or t_slot == 1:
+                            own_team = "Tartalék"
+                    if a.get("wage") is not None and not wage:
+                        wage = f"€{int(a['wage']):,}/hét"
+                    if a.get("contract_end") and not contract_end:
+                        contract_end = str(a["contract_end"])[:4]
+
+                unique_id = getattr(row, "unique_id", None)
+                if unique_id is None:
+                    unique_id = rec.get("unique_id")
+                save_uid = rec.get("uid")
+
+                pers_label, hidden_pers = _extract_personality(row, rec, attrs.get("determination", 10))
+                job_ratings = _extract_job_ratings(row, rec)
+                knowledge = _extract_knowledge(row, rec, nation_db_map)
+
+                out.append({
+                    "uniqueId": str(unique_id) if unique_id is not None else "",
+                    "saveUid": str(save_uid) if save_uid is not None else "",
+                    "name": rec.get("name") or "Ismeretlen",
+                    "age": int(rec["age"]) if rec.get("age") is not None else 40,
+                    "club": ", ".join(dict.fromkeys(clubs)),
+                    "job": own_job if is_own else ", ".join(dict.fromkeys(jobs)),
+                    "wage": wage or "-",
+                    "contractEnd": contract_end or "-",
+                    "isOwn": is_own,
+                    "team": own_team,
+                    "personality": pers_label,
+                    "hiddenPersonality": hidden_pers,
+                    "jobRatings": job_ratings,
+                    "knowledge": knowledge,
+                    "attrs": attrs
+                })
+        else:
+            grouped = {}
+            for row in table:
+                if getattr(row, "is_human_manager", False):
+                    continue
+                active_terms = (
+                    row.has_contract
+                    and clock is not None
+                    and row.contract_start is not None
+                    and row.contract_start <= clock
+                    and (row.contract_end is None or clock <= row.contract_end)
+                )
+                explicit_role = (not row.has_contract and row.team_id is not None and info.game == "FM27")
+                if not (active_terms or explicit_role):
+                    continue
+                rec = export.record_to_dict(row, json_ready=True)
+                if _is_board_job(rec.get("job")):
+                    continue
+                unique_id = getattr(row, "unique_id", None)
+                if unique_id is None:
+                    unique_id = rec.get("unique_id")
+                save_uid = rec.get("uid")
+                key_id = str(unique_id if unique_id is not None else save_uid)
+                entry = grouped.get(key_id)
+                if entry is None:
+                    raw_attrs = rec.get("attributes") or {}
+                    attrs = {k: _conv_attr(k, raw_attrs.get(k)) for k in attr_keys}
+                    if "people_management" in attrs:
+                        attrs["man_management"] = attrs["people_management"]
+                    if "analysing_data" in attrs:
+                        attrs["analyzing_data"] = attrs["analysing_data"]
+                    pers_label, hidden_pers = _extract_personality(row, rec, attrs.get("determination", 10))
+                    job_ratings = _extract_job_ratings(row, rec)
+                    knowledge = _extract_knowledge(row, rec, nation_db_map)
+                    entry = {
+                        "uniqueId": str(unique_id) if unique_id is not None else "",
+                        "saveUid": str(save_uid) if save_uid is not None else "",
+                        "name": rec.get("name") or "Ismeretlen",
+                        "age": int(rec["age"]) if rec.get("age") is not None else 40,
+                        "club": rec.get("club_name") or "",
+                        "job": _job_label(rec.get("job")),
+                        "wage": f"€{int(rec['wage']):,}/hét" if rec.get("wage") is not None else "-",
+                        "contractEnd": str(rec["contract_end"])[:4] if rec.get("contract_end") else "-",
+                        "isOwn": False,
+                        "team": "Felnőtt",
+                        "personality": pers_label,
+                        "hiddenPersonality": hidden_pers,
+                        "jobRatings": job_ratings,
+                        "knowledge": knowledge,
+                        "attrs": attrs
+                    }
+                    grouped[key_id] = entry
+                if club_uid is not None and rec.get("club_uid") == club_uid:
+                    entry["isOwn"] = True
+                    entry["job"] = _job_label(rec.get("job")) or entry["job"]
+                    t_slot = rec.get("team_slot")
+                    if t_slot == 2: entry["team"] = "U19"
+                    elif t_slot == 1: entry["team"] = "Tartalék"
+            out = list(grouped.values())
+
+        return {
+            "clubName": club_name or "",
+            "game": info.game,
+            "build": info.build,
+            "fmsaveVersion": fmsave.__version__,
+            "nationCount": len(nation_db_map),
+            "nationDebug": " | ".join(nation_debug),
+            "staff": out
+        }
+`;
+
+async function boot() {
+    postMessage({ type: "status", text: "Pyodide 314.0.7 betöltése..." });
+    const pyodideUrl = "https://cdn.jsdelivr.net/pyodide/v314.0.7/full/";
+    const { loadPyodide } = await import(pyodideUrl + "pyodide.mjs");
+    pyodide = await loadPyodide({ indexURL: pyodideUrl });
+    const ops = pyodide.FS.filesystems.WORKERFS.stream_ops;
+    const origRead = ops.read;
+    ops.read = function (...args) {
+        try { return origRead.apply(this, args); }
+        catch (err) {
+            if (err instanceof pyodide.FS.ErrnoError) throw err;
+            throw new pyodide.FS.ErrnoError(29);
+        }
+    };
+    postMessage({ type: "status", text: "fmsave telepítése (PyPI)..." });
+    await pyodide.loadPackage("micropip");
+    await pyodide.pyimport("micropip").install("fmsave");
+    pyodide.FS.writeFile("/home/pyodide/fm_staff_reader.py", READER_PY);
+    const ver = pyodide.pyimport("fmsave").__version__;
+    postMessage({ type: "ready", version: ver });
+    return ver;
+}
+
+onmessage = async ({ data }) => {
+    try {
+        if (data.type === "open") {
+            if (!readyPromise) readyPromise = boot();
+            await readyPromise;
+            postMessage({ type: "status", text: "Mentés olvasása (" + data.file.name + ")..." });
+            try { pyodide.FS.unmount("/save"); } catch {}
+            pyodide.FS.mkdirTree("/save");
+            pyodide.FS.mount(pyodide.FS.filesystems.WORKERFS, { files: [data.file] }, "/save");
+            const mod = pyodide.pyimport("fm_staff_reader");
+            const proxy = mod.read_fm_staff("/save/" + data.file.name);
+            const result = proxy.toJs({ dict_converter: Object.fromEntries });
+            proxy.destroy();
+            try { pyodide.FS.unmount("/save"); } catch {}
+            postMessage({ type: "result", result });
+        }
+    } catch (err) {
+        try { pyodide?.FS?.unmount("/save"); } catch {}
+        postMessage({ type: "error", message: err?.message || String(err) });
+    }
+};
+    </script>
+
+    <!-- ======================== MAIN APPLICATION JS ======================== -->
+    <script>
+        // =====================================================================
+        // 1. ATTRIBUTES, ROLES & COACHING CATEGORIES
+        // =====================================================================
+        const ATTR_DEFS = [
+            { key: "attacking", label: "Támadó", group: "Edzés", hu: ["támadó", "attacking"] },
+            { key: "defending", label: "Védekező", group: "Edzés", hu: ["védekező", "defending"] },
+            { key: "fitness", label: "Fizikai állapot", group: "Edzés", hu: ["fizikai állapot", "erőnlét", "fitness"] },
+            { key: "goalkeeping", label: "Kapusedzés", group: "Edzés", hu: ["kapusedzés", "goalkeeping"] },
+            { key: "possession", label: "Labdabirtoklás", group: "Edzés", hu: ["labdabirtoklás", "possession"] },
+            { key: "set_pieces", label: "Rögzített helyzetek", group: "Edzés", hu: ["rögzített helyzetek", "set pieces"] },
+            { key: "tactical", label: "Taktikai", group: "Edzés", hu: ["taktikai", "tactical"] },
+            { key: "technical", label: "Technikai", group: "Edzés", hu: ["technikai", "technical"] },
+            { key: "working_with_youngsters", label: "Fiatalok fejlesztése", group: "Edzés", hu: ["munkavégzés fiatalokkal", "fiatalok", "working with youngsters"] },
+            { key: "determination", label: "Elszántság", group: "Mentális", hu: ["elszántság", "determination"] },
+            { key: "authority", label: "Tekintély", group: "Mentális", hu: ["tekintély", "authority", "level of discipline"] },
+            { key: "motivating", label: "Motiválás", group: "Mentális", hu: ["motiválás", "motivating"] },
+            { key: "people_management", label: "Emberek kezelése", group: "Mentális", hu: ["emberek kezelése", "people management", "man management"] },
+            { key: "tactical_knowledge", label: "Taktikai tudás", group: "Mentális", hu: ["taktikai tudás", "tactical knowledge"] },
+            { key: "adaptability", label: "Alkalmazkodóképesség", group: "Mentális", hu: ["alkalmazkodóképesség", "adaptability"] },
+            { key: "physiotherapy", label: "Fizioterápia", group: "Orvosi", hu: ["fizioterápia", "physiotherapy"] },
+            { key: "sports_science", label: "Sporttudomány", group: "Orvosi", hu: ["sporttudomány", "sports science"] },
+            { key: "judging_player_ability", label: "Játékos képesség", group: "Felderítés", hu: ["játékos képességének megítélése", "judging player ability"] },
+            { key: "judging_player_potential", label: "Játékos potenciál", group: "Felderítés", hu: ["játékos potenciáljának megítélése", "judging player potential"] },
+            { key: "judging_staff_ability", label: "Stáb képesség", group: "Felderítés", hu: ["stáb képességének megítélése", "judging staff ability"] },
+            { key: "analysing_data", label: "Adatok elemzése", group: "Felderítés", hu: ["adatok elemzése", "analysing data", "analyzing data"] },
+            { key: "negotiating", label: "Tárgyalás", group: "Felderítés", hu: ["tárgyalás", "negotiating"] }
+        ];
+
+        const JOB_RATING_LABELS = {
+            manager: "Menedzser",
+            assistant_manager: "Másodedző",
+            coach: "Edző",
+            fitness_coach: "Erőnléti edző",
+            goalkeeping_coach: "Kapusedző",
+            set_piece_coach: "Rögzített helyz. edző",
+            head_of_youth_development: "Utánpótlás-vezető",
+            director_of_football: "Sportigazgató",
+            technical_director: "Technikai igazgató",
+            loan_manager: "Kölcsönmenedzser",
+            scout: "Felderítő",
+            chief_data_analyst: "Vezető elemző",
+            physio: "Fizioterapeuta",
+            sports_scientist: "Sporttudós"
+        };
+
+        const LEADERSHIP_ROLES = [
+            { id: "assistant_manager", name: "Másodedző (Felnőtt)", team: "Felnőtt", jobRatingKeys: ["assistant_manager"], matchJob: ["assistant manager", "másodedző"], weights: { tactical_knowledge: 2.0, people_management: 2.0, judging_player_ability: 1.5, judging_player_potential: 1.5, motivating: 1.2, determination: 0.8, authority: 0.8 } },
+            { id: "res_assistant_manager", name: "Tartalék Másodedző", team: "Tartalék", jobRatingKeys: ["assistant_manager"], matchJob: ["assistant manager", "másodedző"], weights: { working_with_youngsters: 1.8, tactical_knowledge: 1.8, people_management: 1.5, motivating: 1.2, determination: 1.0 } },
+            { id: "u19_assistant_manager", name: "U19 Másodedző", team: "U19", jobRatingKeys: ["assistant_manager"], matchJob: ["assistant manager", "másodedző"], weights: { working_with_youngsters: 2.5, tactical_knowledge: 1.5, motivating: 1.5, determination: 1.2, people_management: 1.2 } },
+            { id: "u19_manager", name: "U19 Menedzser", team: "U19", jobRatingKeys: ["manager"], matchJob: ["manager", "menedzser"], weights: { working_with_youngsters: 2.5, tactical_knowledge: 1.8, motivating: 1.5, determination: 1.5, people_management: 1.5, judging_player_potential: 1.2 } },
+            { id: "res_manager", name: "Tartalék Menedzser", team: "Tartalék", jobRatingKeys: ["manager"], matchJob: ["manager", "menedzser"], weights: { working_with_youngsters: 1.8, tactical_knowledge: 2.0, motivating: 1.5, people_management: 1.5, determination: 1.2 } },
+            { id: "hoyd", name: "Utánpótlás-vezető (HoYD)", team: "Felnőtt", jobRatingKeys: ["head_of_youth_development"], matchJob: ["head of youth", "utánpótlás"], weights: { working_with_youngsters: 3.0, judging_player_potential: 2.5, judging_player_ability: 1.8, determination: 1.0 } },
+            { id: "dof", name: "Sportigazgató (DoF)", team: "Felnőtt", jobRatingKeys: ["director_of_football"], matchJob: ["director of football", "sportigazgató"], weights: { negotiating: 2.5, judging_player_ability: 2.2, judging_player_potential: 2.2, determination: 1.0, adaptability: 0.8 } },
+            { id: "technical_director", name: "Technikai igazgató", team: "Felnőtt", jobRatingKeys: ["technical_director"], matchJob: ["technical director", "technikai igazgató"], weights: { judging_staff_ability: 3.0, negotiating: 2.0, determination: 0.8 } },
+            { id: "loan_manager", name: "Kölcsönmenedzser", team: "Felnőtt", jobRatingKeys: ["loan_manager"], matchJob: ["loan manager", "kölcsön"], weights: { judging_player_ability: 2.0, judging_player_potential: 2.0, people_management: 1.8, negotiating: 1.5 } },
+            { id: "head_physio", name: "Vezető fizioterapeuta", team: "Felnőtt", jobRatingKeys: ["physio"], matchJob: ["head physio", "vezető fizio"], weights: { physiotherapy: 3.5, determination: 1.0, people_management: 0.8, motivating: 0.6 } },
+            { id: "physio", name: "Fizioterapeuta", team: "Felnőtt", jobRatingKeys: ["physio"], matchJob: ["physio", "fizio"], weights: { physiotherapy: 3.5, determination: 0.8, people_management: 0.5 } },
+            { id: "head_sport_science", name: "Vezető sporttudós", team: "Felnőtt", jobRatingKeys: ["sports_scientist"], matchJob: ["head of sports science", "vezető sporttudós"], weights: { sports_science: 3.5, fitness: 1.2, determination: 0.8, people_management: 0.6 } },
+            { id: "sport_science", name: "Sporttudós", team: "Felnőtt", jobRatingKeys: ["sports_scientist"], matchJob: ["sports scientist", "sporttudós"], weights: { sports_science: 3.5, fitness: 1.0, determination: 0.6 } },
+            { id: "head_analyst", name: "Vezető teljesítményelemző", team: "Felnőtt", jobRatingKeys: ["chief_data_analyst"], matchJob: ["head performance analyst", "vezető elemző"], weights: { analysing_data: 3.2, tactical_knowledge: 1.8, judging_player_ability: 1.2, determination: 0.6 } },
+            { id: "analyst", name: "Teljesítmény / Toborzási elemző", team: "Felnőtt", jobRatingKeys: ["chief_data_analyst"], matchJob: ["analyst", "elemző"], weights: { analysing_data: 3.2, judging_player_ability: 1.5, tactical_knowledge: 1.2 } }
+        ];
+
+        const COACHING_CATEGORIES = [
+            { id: "att_tech", name: "Támadó — Technikai", short: "Tám. Tech", jobRatingKeys: ["coach", "assistant_manager", "manager"], main: "attacking", sec: "technical", weights: { attacking: 3, technical: 3, authority: 1, determination: 1, motivating: 1 } },
+            { id: "att_tact", name: "Támadó — Taktikai", short: "Tám. Takt", jobRatingKeys: ["coach", "assistant_manager", "manager"], main: "attacking", sec: "tactical", weights: { attacking: 3, tactical: 3, authority: 1, determination: 1, motivating: 1 } },
+            { id: "def_tech", name: "Védekező — Technikai", short: "Véd. Tech", jobRatingKeys: ["coach", "assistant_manager", "manager"], main: "defending", sec: "technical", weights: { defending: 3, technical: 3, authority: 1, determination: 1, motivating: 1 } },
+            { id: "def_tact", name: "Védekező — Taktikai", short: "Véd. Takt", jobRatingKeys: ["coach", "assistant_manager", "manager"], main: "defending", sec: "tactical", weights: { defending: 3, tactical: 3, authority: 1, determination: 1, motivating: 1 } },
+            { id: "poss_tech", name: "Labdabirtoklás — Technikai", short: "Labd. Tech", jobRatingKeys: ["coach", "assistant_manager", "manager"], main: "possession", sec: "technical", weights: { possession: 3, technical: 3, authority: 1, determination: 1, motivating: 1 } },
+            { id: "poss_tact", name: "Labdabirtoklás — Taktikai", short: "Labd. Takt", jobRatingKeys: ["coach", "assistant_manager", "manager"], main: "possession", sec: "tactical", weights: { possession: 3, tactical: 3, authority: 1, determination: 1, motivating: 1 } },
+            { id: "fitness", name: "Erőnléti edzés", short: "Erőnlét", jobRatingKeys: ["fitness_coach", "coach"], main: "fitness", sec: null, weights: { fitness: 6, authority: 1, determination: 1, motivating: 1 } },
+            { id: "gk_shot", name: "Kapusedzés (Hárítás/Kezelés)", short: "Kapus", jobRatingKeys: ["goalkeeping_coach"], main: "goalkeeping", sec: null, weights: { goalkeeping: 6, authority: 1, determination: 1, motivating: 1 } },
+            { id: "set_pieces", name: "Rögzített helyzetek", short: "Rögz. helyz.", jobRatingKeys: ["set_piece_coach", "coach"], main: "set_pieces", sec: "tactical", weights: { set_pieces: 4, tactical: 2, authority: 1, determination: 1, motivating: 1 } }
+        ];
+
+        const SCOUT_ROLES = [
+            { id: "chief_scout", name: "Vezető felderítő", team: "Felnőtt", jobRatingKeys: ["scout"], matchJob: ["chief scout", "vezető felderítő"], weights: { judging_player_ability: 2.5, judging_player_potential: 2.5, adaptability: 1.5, tactical_knowledge: 0.8, determination: 0.7 } },
+            { id: "scout", name: "Felderítő (Scout)", team: "Felnőtt", jobRatingKeys: ["scout"], matchJob: ["scout", "felderítő"], weights: { judging_player_ability: 2.5, judging_player_potential: 2.5, adaptability: 1.8, determination: 0.5 } }
+        ];
+
+        // =====================================================================
+        // 2. WORLD NATIONS DATABASE (CONTINENTS, YOUTH RATINGS & FM DATABASE_IDs)
+        // =====================================================================
+        const CONTINENT_ORDER = ["Európa", "Dél-Amerika", "Észak- és Közép-Amerika", "Afrika", "Ázsia", "Óceánia"];
+
+        const FM_NATION_DB_ID_MAP = {
+            5: "Algeria", 6: "Angola", 7: "Benin", 8: "Botswana", 9: "Burkina Faso", 10: "Burundi",
+            11: "Cameroon", 12: "Cape Verde", 13: "Central African Republic", 14: "Chad", 15: "Djibouti",
+            16: "Egypt", 17: "Equatorial Guinea", 18: "Ethiopia", 19: "Gabon", 20: "Gambia",
+            21: "Ghana", 22: "Guinea", 23: "Guinea-Bissau", 24: "Ivory Coast", 25: "Kenya",
+            26: "Lesotho", 27: "Liberia", 28: "Libya", 29: "Madagascar", 30: "Malawi",
+            31: "Mali", 32: "Mauritania", 33: "Mauritius", 34: "Morocco", 35: "Mozambique",
+            36: "Namibia", 37: "Niger", 38: "Nigeria", 39: "Rwanda", 40: "Sao Tome & Principe",
+            41: "Senegal", 42: "Seychelles", 43: "Sierra Leone", 44: "Somalia", 45: "South Africa",
+            46: "Sudan", 47: "Eswatini", 48: "Tanzania", 49: "DR Congo", 50: "Togo",
+            51: "Tunisia", 52: "Uganda", 53: "Congo", 54: "Zambia", 55: "Zimbabwe",
+            106: "Afghanistan", 107: "Bahrain", 108: "Bangladesh", 109: "Brunei", 110: "China",
+            111: "Hong Kong", 112: "India", 113: "Indonesia", 114: "Iran", 115: "Iraq",
+            116: "Japan", 117: "Jordan", 118: "Cambodia", 119: "Kazakhstan", 120: "Kuwait",
+            121: "Kyrgyzstan", 122: "Laos", 123: "Lebanon", 124: "Macau", 125: "Malaysia",
+            126: "Maldives", 127: "Myanmar", 128: "Nepal", 129: "North Korea", 130: "Oman",
+            131: "Pakistan", 132: "Qatar", 133: "Saudi Arabia", 134: "Singapore", 135: "South Korea",
+            136: "Sri Lanka", 137: "Syria", 138: "Chinese Taipei", 139: "Tajikistan", 140: "Thailand",
+            141: "Philippines", 142: "Turkmenistan", 143: "United Arab Emirates", 144: "Uzbekistan",
+            145: "Vietnam", 146: "Yemen",
+            359: "Antigua & Barbuda", 360: "Aruba", 361: "Barbados", 362: "Belize", 363: "Bermuda",
+            364: "Canada", 365: "Cayman Islands", 366: "Costa Rica", 367: "Cuba", 368: "Dominica",
+            370: "El Salvador", 371: "Grenada", 373: "Guatemala", 374: "Guyana", 375: "Haiti",
+            376: "Honduras", 377: "Jamaica", 379: "Mexico", 380: "Curacao", 381: "Nicaragua",
+            382: "Panama", 383: "Puerto Rico", 384: "St Lucia", 385: "St Kitts & Nevis",
+            386: "St Vincent", 387: "Suriname", 388: "Bahamas", 389: "Trinidad & Tobago", 390: "United States",
+            752: "Albania", 753: "Andorra", 754: "Armenia", 755: "Austria", 756: "Azerbaijan",
+            757: "Belgium", 758: "Belarus", 759: "Bosnia & Herzegovina", 760: "Bulgaria",
+            761: "Croatia", 762: "Cyprus", 763: "Czech Republic", 764: "Denmark", 765: "England",
+            766: "Estonia", 767: "Faroe Islands", 768: "Finland", 769: "France", 770: "Georgia",
+            771: "Germany", 772: "Greece", 773: "Hungary", 774: "Iceland", 775: "Israel",
+            776: "Italy", 777: "Latvia", 778: "Liechtenstein", 779: "Lithuania", 780: "Luxembourg",
+            781: "North Macedonia", 782: "Malta", 783: "Moldova", 784: "Netherlands",
+            785: "Northern Ireland", 786: "Norway", 787: "Poland", 788: "Portugal", 789: "Ireland",
+            790: "Romania", 791: "Russia", 792: "San Marino", 793: "Scotland", 794: "Slovakia",
+            795: "Slovenia", 796: "Spain", 797: "Sweden", 798: "Switzerland", 799: "Turkey",
+            800: "Ukraine", 801: "Wales", 802: "Serbia",
+            1435: "Australia", 1436: "Cook Islands", 1437: "Fiji", 1438: "New Zealand",
+            1439: "Papua New Guinea", 1440: "Solomon Islands", 1441: "Tahiti", 1442: "Tonga",
+            1443: "Vanuatu", 1444: "Samoa",
+            1649: "Argentina", 1650: "Bolivia", 1651: "Brazil", 1652: "Chile", 1653: "Colombia",
+            1654: "Ecuador", 1655: "Paraguay", 1656: "Peru", 1657: "Uruguay", 1658: "Venezuela",
+            1662: "Palestine",
+            129504: "American Samoa", 129505: "Mongolia", 129508: "Guam", 129511: "Eritrea",
+            129514: "Anguilla", 129517: "British Virgin Islands", 129520: "Montserrat",
+            129523: "US Virgin Islands", 129526: "Turks and Caicos Islands", 129532: "New Caledonia",
+            131012: "Bhutan", 142527: "Dominican Republic", 214394: "Gibraltar", 217945: "Kosovo",
+            919586: "Comoros", 5626837: "East Timor", 62002127: "Montenegro"
+        };
+
+        const WORLD_NATIONS = [
+            // Európa
+            { en: "France", hu: "Franciaország", cont: "Európa", yr: 155 },
+            { en: "Germany", hu: "Németország", cont: "Európa", yr: 155 },
+            { en: "Spain", hu: "Spanyolország", cont: "Európa", yr: 150 },
+            { en: "Italy", hu: "Olaszország", cont: "Európa", yr: 145 },
+            { en: "England", hu: "Anglia", cont: "Európa", yr: 145 },
+            { en: "Portugal", hu: "Portugália", cont: "Európa", yr: 140 },
+            { en: "Netherlands", hu: "Hollandia", cont: "Európa", yr: 138, aliases: ["Holland"] },
+            { en: "Belgium", hu: "Belgium", cont: "Európa", yr: 128 },
+            { en: "Serbia", hu: "Szerbia", cont: "Európa", yr: 122 },
+            { en: "Croatia", hu: "Horvátország", cont: "Európa", yr: 120 },
+            { en: "Turkey", hu: "Törökország", cont: "Európa", yr: 118, aliases: ["Türkiye"] },
+            { en: "Ukraine", hu: "Ukrajna", cont: "Európa", yr: 112 },
+            { en: "Denmark", hu: "Dánia", cont: "Európa", yr: 112 },
+            { en: "Norway", hu: "Norvégia", cont: "Európa", yr: 110 },
+            { en: "Poland", hu: "Lengyelország", cont: "Európa", yr: 110 },
+            { en: "Switzerland", hu: "Svájc", cont: "Európa", yr: 108 },
+            { en: "Austria", hu: "Ausztria", cont: "Európa", yr: 106 },
+            { en: "Sweden", hu: "Svédország", cont: "Európa", yr: 106 },
+            { en: "Czech Republic", hu: "Csehország", cont: "Európa", yr: 106, aliases: ["Czechia"] },
+            { en: "Russia", hu: "Oroszország", cont: "Európa", yr: 105 },
+            { en: "Greece", hu: "Görögország", cont: "Európa", yr: 102 },
+            { en: "Scotland", hu: "Skócia", cont: "Európa", yr: 100 },
+            { en: "Romania", hu: "Románia", cont: "Európa", yr: 98 },
+            { en: "Slovakia", hu: "Szlovákia", cont: "Európa", yr: 95 },
+            { en: "Hungary", hu: "Magyarország", cont: "Európa", yr: 94 },
+            { en: "Ireland", hu: "Írország", cont: "Európa", yr: 92, aliases: ["Republic of Ireland"] },
+            { en: "Wales", hu: "Wales", cont: "Európa", yr: 92 },
+            { en: "Slovenia", hu: "Szlovénia", cont: "Európa", yr: 90 },
+            { en: "Bosnia & Herzegovina", hu: "Bosznia-Hercegovina", cont: "Európa", yr: 90, aliases: ["Bosnia"] },
+            { en: "Georgia", hu: "Grúzia", cont: "Európa", yr: 88 },
+            { en: "Israel", hu: "Izrael", cont: "Európa", yr: 88 },
+            { en: "Bulgaria", hu: "Bulgária", cont: "Európa", yr: 85 },
+            { en: "Finland", hu: "Finnország", cont: "Európa", yr: 84 },
+            { en: "Albania", hu: "Albánia", cont: "Európa", yr: 82 },
+            { en: "Iceland", hu: "Izland", cont: "Európa", yr: 82 },
+            { en: "North Macedonia", hu: "Észak-Macedónia", cont: "Európa", yr: 80, aliases: ["FYR Macedonia"] },
+            { en: "Montenegro", hu: "Montenegró", cont: "Európa", yr: 78 },
+            { en: "Northern Ireland", hu: "Észak-Írország", cont: "Európa", yr: 78, aliases: ["N. Ireland"] },
+            { en: "Kosovo", hu: "Koszovó", cont: "Európa", yr: 76 },
+            { en: "Belarus", hu: "Fehéroroszország", cont: "Európa", yr: 74 },
+            { en: "Cyprus", hu: "Ciprus", cont: "Európa", yr: 72 },
+            { en: "Armenia", hu: "Örményország", cont: "Európa", yr: 70 },
+            { en: "Azerbaijan", hu: "Azerbajdzsán", cont: "Európa", yr: 68 },
+            { en: "Kazakhstan", hu: "Kazahsztán", cont: "Európa", yr: 68 },
+            { en: "Estonia", hu: "Észtország", cont: "Európa", yr: 62 },
+            { en: "Latvia", hu: "Lettország", cont: "Európa", yr: 62 },
+            { en: "Lithuania", hu: "Litvánia", cont: "Európa", yr: 62 },
+            { en: "Luxembourg", hu: "Luxemburg", cont: "Európa", yr: 60 },
+            { en: "Moldova", hu: "Moldova", cont: "Európa", yr: 58 },
+            { en: "Malta", hu: "Málta", cont: "Európa", yr: 48 },
+            { en: "Faroe Islands", hu: "Feröer-szigetek", cont: "Európa", yr: 45 },
+            { en: "Andorra", hu: "Andorra", cont: "Európa", yr: 35 },
+            { en: "Liechtenstein", hu: "Liechtenstein", cont: "Európa", yr: 35 },
+            { en: "Gibraltar", hu: "Gibraltár", cont: "Európa", yr: 32 },
+            { en: "San Marino", hu: "San Marino", cont: "Európa", yr: 28 },
+
+            // Dél-Amerika
+            { en: "Brazil", hu: "Brazília", cont: "Dél-Amerika", yr: 163 },
+            { en: "Argentina", hu: "Argentína", cont: "Dél-Amerika", yr: 150 },
+            { en: "Colombia", hu: "Kolumbia", cont: "Dél-Amerika", yr: 126 },
+            { en: "Uruguay", hu: "Uruguay", cont: "Dél-Amerika", yr: 120 },
+            { en: "Ecuador", hu: "Ecuador", cont: "Dél-Amerika", yr: 112 },
+            { en: "Chile", hu: "Chile", cont: "Dél-Amerika", yr: 108 },
+            { en: "Paraguay", hu: "Paraguay", cont: "Dél-Amerika", yr: 104 },
+            { en: "Peru", hu: "Peru", cont: "Dél-Amerika", yr: 98 },
+            { en: "Venezuela", hu: "Venezuela", cont: "Dél-Amerika", yr: 94 },
+            { en: "Bolivia", hu: "Bolívia", cont: "Dél-Amerika", yr: 80 },
+
+            // Észak- és Közép-Amerika
+            { en: "Mexico", hu: "Mexikó", cont: "Észak- és Közép-Amerika", yr: 126 },
+            { en: "United States", hu: "Egyesült Államok", cont: "Észak- és Közép-Amerika", yr: 120, aliases: ["USA", "U.S.A."] },
+            { en: "Canada", hu: "Kanada", cont: "Észak- és Közép-Amerika", yr: 96 },
+            { en: "Costa Rica", hu: "Costa Rica", cont: "Észak- és Közép-Amerika", yr: 92 },
+            { en: "Jamaica", hu: "Jamaica", cont: "Észak- és Közép-Amerika", yr: 88 },
+            { en: "Honduras", hu: "Honduras", cont: "Észak- és Közép-Amerika", yr: 84 },
+            { en: "Panama", hu: "Panama", cont: "Észak- és Közép-Amerika", yr: 82 },
+            { en: "El Salvador", hu: "Salvador", cont: "Észak- és Közép-Amerika", yr: 74 },
+            { en: "Guatemala", hu: "Guatemala", cont: "Észak- és Közép-Amerika", yr: 72 },
+            { en: "Trinidad & Tobago", hu: "Trinidad és Tobago", cont: "Észak- és Közép-Amerika", yr: 70 },
+            { en: "Haiti", hu: "Haiti", cont: "Észak- és Közép-Amerika", yr: 68 },
+            { en: "Curacao", hu: "Curaçao", cont: "Észak- és Közép-Amerika", yr: 64 },
+            { en: "Suriname", hu: "Suriname", cont: "Észak- és Közép-Amerika", yr: 62 },
+            { en: "Cuba", hu: "Kuba", cont: "Észak- és Közép-Amerika", yr: 58 },
+            { en: "Dominican Republic", hu: "Dominikai Köztársaság", cont: "Észak- és Közép-Amerika", yr: 56 },
+
+            // Afrika
+            { en: "Nigeria", hu: "Nigéria", cont: "Afrika", yr: 126 },
+            { en: "Egypt", hu: "Egyiptom", cont: "Afrika", yr: 122 },
+            { en: "Morocco", hu: "Marokkó", cont: "Afrika", yr: 122 },
+            { en: "Senegal", hu: "Szenegál", cont: "Afrika", yr: 120 },
+            { en: "Ivory Coast", hu: "Elefántcsontpart", cont: "Afrika", yr: 120, aliases: ["Côte d'Ivoire"] },
+            { en: "Ghana", hu: "Ghána", cont: "Afrika", yr: 118 },
+            { en: "Algeria", hu: "Algéria", cont: "Afrika", yr: 116 },
+            { en: "Cameroon", hu: "Kamerun", cont: "Afrika", yr: 116 },
+            { en: "Mali", hu: "Mali", cont: "Afrika", yr: 108 },
+            { en: "Tunisia", hu: "Tunézia", cont: "Afrika", yr: 106 },
+            { en: "South Africa", hu: "Dél-Afrika", cont: "Afrika", yr: 102 },
+            { en: "DR Congo", hu: "Kongói DK", cont: "Afrika", yr: 100 },
+            { en: "Burkina Faso", hu: "Burkina Faso", cont: "Afrika", yr: 98 },
+            { en: "Guinea", hu: "Guinea", cont: "Afrika", yr: 96 },
+            { en: "Gambia", hu: "Gambia", cont: "Afrika", yr: 88 },
+            { en: "Angola", hu: "Angola", cont: "Afrika", yr: 86 },
+            { en: "Zambia", hu: "Zambia", cont: "Afrika", yr: 86 },
+            { en: "Gabon", hu: "Gabon", cont: "Afrika", yr: 84 },
+            { en: "Cape Verde", hu: "Zöld-foki Köztársaság", cont: "Afrika", yr: 84 },
+            { en: "Togo", hu: "Togo", cont: "Afrika", yr: 80 },
+            { en: "Benin", hu: "Benin", cont: "Afrika", yr: 78 },
+            { en: "Zimbabwe", hu: "Zimbabwe", cont: "Afrika", yr: 76 },
+            { en: "Kenya", hu: "Kenya", cont: "Afrika", yr: 74 },
+            { en: "Uganda", hu: "Uganda", cont: "Afrika", yr: 74 },
+            { en: "Tanzania", hu: "Tanzánia", cont: "Afrika", yr: 72 },
+            { en: "Congo", hu: "Kongó", cont: "Afrika", yr: 72 },
+            { en: "Guinea-Bissau", hu: "Bissau-Guinea", cont: "Afrika", yr: 70 },
+            { en: "Equatorial Guinea", hu: "Egyenlítői-Guinea", cont: "Afrika", yr: 68 },
+            { en: "Mozambique", hu: "Mozambik", cont: "Afrika", yr: 68 },
+            { en: "Libya", hu: "Líbia", cont: "Afrika", yr: 66 },
+            { en: "Sudan", hu: "Szudán", cont: "Afrika", yr: 64 },
+
+            // Ázsia
+            { en: "Japan", hu: "Japán", cont: "Ázsia", yr: 120 },
+            { en: "South Korea", hu: "Dél-Korea", cont: "Ázsia", yr: 118 },
+            { en: "Iran", hu: "Irán", cont: "Ázsia", yr: 110 },
+            { en: "Australia", hu: "Ausztrália", cont: "Ázsia", yr: 102 },
+            { en: "Saudi Arabia", hu: "Szaúd-Arábia", cont: "Ázsia", yr: 96 },
+            { en: "Uzbekistan", hu: "Üzbegisztán", cont: "Ázsia", yr: 92 },
+            { en: "Iraq", hu: "Irak", cont: "Ázsia", yr: 90 },
+            { en: "Qatar", hu: "Katar", cont: "Ázsia", yr: 88 },
+            { en: "China", hu: "Kína", cont: "Ázsia", yr: 86 },
+            { en: "United Arab Emirates", hu: "Egyesült Arab Emírségek", cont: "Ázsia", yr: 82 },
+            { en: "Jordan", hu: "Jordánia", cont: "Ázsia", yr: 78 },
+            { en: "Syria", hu: "Szíria", cont: "Ázsia", yr: 76 },
+            { en: "Thailand", hu: "Thaiföld", cont: "Ázsia", yr: 74 },
+            { en: "Oman", hu: "Omán", cont: "Ázsia", yr: 72 },
+            { en: "Bahrain", hu: "Bahrein", cont: "Ázsia", yr: 70 },
+            { en: "Vietnam", hu: "Vietnám", cont: "Ázsia", yr: 70 },
+            { en: "Indonesia", hu: "Indonézia", cont: "Ázsia", yr: 68 },
+            { en: "India", hu: "India", cont: "Ázsia", yr: 66 },
+            { en: "North Korea", hu: "Észak-Korea", cont: "Ázsia", yr: 66 },
+            { en: "Malaysia", hu: "Malajzia", cont: "Ázsia", yr: 64 },
+            { en: "Kuwait", hu: "Kuvait", cont: "Ázsia", yr: 64 },
+            { en: "Lebanon", hu: "Libanon", cont: "Ázsia", yr: 62 },
+            { en: "Palestine", hu: "Palesztina", cont: "Ázsia", yr: 62 },
+
+            // Óceánia
+            { en: "New Zealand", hu: "Új-Zéland", cont: "Óceánia", yr: 80 },
+            { en: "Fiji", hu: "Fidzsi-szigetek", cont: "Óceánia", yr: 48 },
+            { en: "New Caledonia", hu: "Új-Kaledónia", cont: "Óceánia", yr: 46 },
+            { en: "Tahiti", hu: "Tahiti", cont: "Óceánia", yr: 44 },
+            { en: "Solomon Islands", hu: "Salamon-szigetek", cont: "Óceánia", yr: 42 },
+            { en: "Papua New Guinea", hu: "Pápua Új-Guinea", cont: "Óceánia", yr: 40 }
+        ];
+
+        const NATION_LOOKUP = new Map();
+        WORLD_NATIONS.forEach(n => {
+            NATION_LOOKUP.set(n.en.toLowerCase(), n);
+            NATION_LOOKUP.set(n.hu.toLowerCase(), n);
+            (n.aliases || []).forEach(a => NATION_LOOKUP.set(a.toLowerCase(), n));
+        });
+
+        function resolveNationEntry(nameOrObj) {
+            const raw = typeof nameOrObj === "string" ? nameOrObj : (nameOrObj?.nation || "");
+            const found = NATION_LOOKUP.get(raw.toLowerCase().trim());
+            if (found) return found;
+            return { en: raw, hu: raw, cont: "Egyéb", yr: 50 };
+        }
+
+        function getYouthTier(yr) {
+            if (yr >= 130) return { label: "Elit (130+)", cls: "bg-emerald-500/20 text-emerald-300 border-emerald-500/40" };
+            if (yr >= 110) return { label: "Kiemelt (110+)", cls: "bg-cyan-500/20 text-cyan-300 border-cyan-500/40" };
+            if (yr >= 90) return { label: "Hasznos (90+)", cls: "bg-amber-500/15 text-amber-300 border-amber-500/35" };
+            return { label: "Alacsony", cls: "bg-slate-800 text-slate-400 border-slate-700" };
+        }
+
+        // =====================================================================
+        // 3. APPLICATION STATE
+        // =====================================================================
+        const state = {
+            activeTab: "own",
+            clubName: "Minta FC",
+            ownStaff: [],
+            candidates: [],
+            fmHiddenIndex: new Map(), // unique_id -> staff record
+            fmNationDebug: "",
+            ownTeamFilter: "ALL",
+            recruitMode: "leadership", // 'leadership' | 'coaches' | 'scouts'
+            selectedRoleId: "assistant_manager",
+            selectedCoachCatId: "att_tech",
+            selectedScoutRoleId: "scout",
+            selectedCandId: null,
+            worldContinent: "ALL",
+            compareIds: new Set(),
+            includeBaselineInCompare: true,
+            shortlistIds: new Set(),
+            dirHandles: { games: null, exports: null }
+        };
+
+        let fmWorker = null;
+
+        // =====================================================================
+        // 4. SCORING & COACHING STAR ENGINE
+        // =====================================================================
+        function calcDDM(staff) {
+            const a = staff.attrs || {};
+            return round2(((a.determination || 0) + (a.authority || 0) + (a.motivating || 0)) / 3);
+        }
+
+        function calcRoleScore(staff, role) {
+            const a = staff.attrs || {};
+            let sum = 0;
+            let wSum = 0;
+            for (const [key, w] of Object.entries(role.weights || {})) {
+                const weight = parseFloat(w) || 0;
+                if (weight > 0) {
+                    sum += (a[key] || 0) * weight;
+                    wSum += weight;
+                }
+            }
+            return wSum > 0 ? round2(sum / wSum) : 0;
+        }
+
+        function calcCoachStars(staff, cat) {
+            const avg20 = calcRoleScore(staff, cat);
+            const raw = round2(Math.min(5, Math.max(0.5, (avg20 / 18) * 5)));
+            const stars = Math.min(5, Math.max(0.5, Math.round(raw * 2) / 2));
+            return { raw, stars, avg20 };
+        }
+
+        function formatStars(stars, size = 14) {
+            const full = Math.floor(stars);
+            const half = (stars - full) >= 0.5 ? 1 : 0;
+            const empty = Math.max(0, 5 - full - half);
+            const starPath = "M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z";
+            const halfPath = "M12 2L8.91 8.26L2 9.27L7 14.14L5.82 21.02L12 17.77Z";
+
+            const fullSvg = `<svg width="${size}" height="${size}" viewBox="0 0 24 24" class="text-amber-400 shrink-0"><path fill="currentColor" d="${starPath}"/></svg>`;
+            const halfSvg = `<svg width="${size}" height="${size}" viewBox="0 0 24 24" class="shrink-0"><path fill="#334155" d="${starPath}"/><path fill="#fbbf24" d="${halfPath}"/></svg>`;
+            const emptySvg = `<svg width="${size}" height="${size}" viewBox="0 0 24 24" class="text-slate-700 shrink-0"><path fill="currentColor" d="${starPath}"/></svg>`;
+
+            return `<span class="inline-flex items-center gap-0.5 align-middle" title="${stars.toFixed(1)} / 5.0 csillag">${fullSvg.repeat(full)}${half ? halfSvg : ""}${emptySvg.repeat(empty)}</span>`;
+        }
+
+        function getOwnStaffCategory(staff) {
+            const j = (staff.job || "").toLowerCase();
+            if (/physio|fizio|doctor|orvos|sports scien|sporttud|medical/.test(j)) return "medical";
+            if (/scout|felderít|recruitment/.test(j)) return "scouting";
+            if (/director|igazgató|head of youth|utánpótlás|loan manager|kölcsön|assistant manager|másodedző|\bmanager\b|menedzser/.test(j)) return "leadership";
+            if (/coach|edző|analyst|elemző/.test(j)) return "coaching";
+
+            const jr = staff.jobRatings || {};
+            const topKey = Object.entries(jr).sort((a, b) => b[1] - a[1])[0]?.[0] || "";
+            if (["physio", "sports_scientist"].includes(topKey)) return "medical";
+            if (topKey === "scout") return "scouting";
+            if (["director_of_football", "technical_director", "head_of_youth_development", "loan_manager", "assistant_manager", "manager"].includes(topKey)) return "leadership";
+            return "coaching";
+        }
+
+        function getBestJobRatingForKeys(staff, keys) {
+            const jr = staff.jobRatings || {};
+            let best = null;
+            for (const k of (keys || [])) {
+                if (jr[k] != null && (best === null || jr[k] > best)) best = jr[k];
+            }
+            return best;
+        }
+
+        function getKnownRolesAbove10(staff) {
+            const jr = staff.jobRatings || {};
+            return Object.entries(jr)
+                .filter(([, val]) => Number(val) > 10)
+                .sort((a, b) => b[1] - a[1])
+                .map(([key, val]) => ({ key, label: JOB_RATING_LABELS[key] || key, val: Number(val) }));
+        }
+
+        function round2(n) { return Math.round((n + Number.EPSILON) * 100) / 100; }
+
+        function scoreBadgeClass(val) {
+            if (val >= 16) return "bg-emerald-500/20 text-emerald-300 border-emerald-500/40";
+            if (val >= 13) return "bg-cyan-500/20 text-cyan-300 border-cyan-500/40";
+            if (val >= 10) return "bg-amber-500/15 text-amber-300 border-amber-500/35";
+            return "bg-slate-800 text-slate-400 border-slate-700";
+        }
+
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return "";
+            return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+        }
+
+        // =====================================================================
+        // 5. NAVIGATION
+        // =====================================================================
+        function switchTab(tab) {
+            state.activeTab = tab;
+            const tabIds = ["own", "leadership", "coaches", "scouts", "world", "compare", "shortlist", "import"];
+            tabIds.forEach(t => {
+                const btn = document.getElementById(`tab-btn-${t}`);
+                if (!btn) return;
+                if (t === tab) {
+                    btn.classList.add("bg-emerald-500", "text-slate-950", "shadow-md");
+                    btn.classList.remove("text-slate-400", "hover:text-white");
+                } else {
+                    btn.classList.remove("bg-emerald-500", "text-slate-950", "shadow-md");
+                    btn.classList.add("text-slate-400", "hover:text-white");
+                }
+            });
+
+            document.getElementById("view-own").classList.toggle("hidden", tab !== "own");
+            document.getElementById("view-recruit").classList.toggle("hidden", !["leadership", "coaches", "scouts"].includes(tab));
+            document.getElementById("view-world").classList.toggle("hidden", tab !== "world");
+            document.getElementById("view-compare").classList.toggle("hidden", tab !== "compare");
+            document.getElementById("view-shortlist").classList.toggle("hidden", tab !== "shortlist");
+            document.getElementById("view-import").classList.toggle("hidden", tab !== "import");
+
+            if (tab === "own") renderOwnStaffTab();
+            else if (["leadership", "coaches", "scouts"].includes(tab)) {
+                state.recruitMode = tab;
+                populateRecruitRoleDropdown();
+                renderRecruitView();
+            }
+            else if (tab === "world") renderWorldKnowledgeTab();
+            else if (tab === "compare") renderCompareTab();
+            else if (tab === "shortlist") renderShortlistTab();
+        }
+
+        function updateHeaderCounts() {
+            document.getElementById("header-own-count").textContent = state.ownStaff.length;
+            document.getElementById("header-cand-count").textContent = state.candidates.length;
+            document.getElementById("badge-compare").textContent = state.compareIds.size;
+            document.getElementById("badge-shortlist").textContent = state.shortlistIds.size;
+            document.getElementById("own-club-pill").textContent = state.clubName || "Saját klub";
+        }
+
+        // =====================================================================
+        // 6. TAB 1: OWN STAFF & PROFILE MODAL
+        // =====================================================================
+        function setOwnTeamFilter(team) {
+            state.ownTeamFilter = team;
+            renderOwnStaffTab();
+        }
+
+        function jumpToSearchForOwnStaff(staffId) {
+            const s = state.ownStaff.find(x => x.id === staffId);
+            if (!s) return;
+            const job = (s.job || "").toLowerCase();
+            if (job.includes("scout") || job.includes("felderítő")) {
+                state.selectedScoutRoleId = job.includes("chief") || job.includes("vezető") ? "chief_scout" : "scout";
+                switchTab("scouts");
+                return;
+            }
+            if (job.includes("goalkeep") || job.includes("kapus")) { state.selectedCoachCatId = "gk_shot"; switchTab("coaches"); return; }
+            if (job.includes("fitness") || job.includes("erőnlét")) { state.selectedCoachCatId = "fitness"; switchTab("coaches"); return; }
+            if (job.includes("set piece") || job.includes("rögzített")) { state.selectedCoachCatId = "set_pieces"; switchTab("coaches"); return; }
+            if (job === "coach" || (job.includes("edző") && !job.includes("másod"))) { state.selectedCoachCatId = "att_tech"; switchTab("coaches"); return; }
+
+            const matched = LEADERSHIP_ROLES.find(r =>
+                r.team === s.team && r.matchJob.some(m => job.includes(m))
+            ) || LEADERSHIP_ROLES.find(r => r.matchJob.some(m => job.includes(m)));
+
+            if (matched) {
+                state.selectedRoleId = matched.id;
+                switchTab("leadership");
+            } else {
+                switchTab("coaches");
+            }
+        }
+
+        function renderOwnStaffTab() {
+            ["ALL", "Felnőtt", "Tartalék", "U19"].forEach(t => {
+                const btn = document.getElementById(`own-team-${t}`);
+                if (!btn) return;
+                if (state.ownTeamFilter === t) {
+                    btn.classList.add("bg-emerald-500", "text-slate-950");
+                    btn.classList.remove("text-slate-400", "hover:text-white");
+                } else {
+                    btn.classList.remove("bg-emerald-500", "text-slate-950");
+                    btn.classList.add("text-slate-400", "hover:text-white");
+                }
+            });
+
+            // 9-category coaching summary for senior team
+            const seniorCoaches = state.ownStaff.filter(s => s.team === "Felnőtt" && /coach|manager|edző|menedzser/i.test(s.job || ""));
+            const summaryEl = document.getElementById("own-coaching-summary");
+            summaryEl.innerHTML = COACHING_CATEGORIES.map(cat => {
+                let best = null;
+                let bestStars = 0;
+                seniorCoaches.forEach(c => {
+                    const res = calcCoachStars(c, cat);
+                    if (res.stars > bestStars) { bestStars = res.stars; best = c; }
+                });
+                const color = bestStars >= 4.5 ? "text-emerald-400 border-emerald-500/40 bg-emerald-500/10"
+                    : bestStars >= 3.5 ? "text-cyan-300 border-cyan-500/30 bg-cyan-500/10"
+                    : "text-amber-300 border-amber-500/30 bg-amber-500/10";
+                return `
+                    <button onclick="state.selectedCoachCatId='${cat.id}'; switchTab('coaches');" class="text-left p-2.5 rounded-xl border ${color} hover:brightness-125 transition-all">
+                        <div class="text-[10px] font-bold uppercase tracking-wider truncate">${escapeHtml(cat.short)}</div>
+                        <div class="text-xs font-mono font-bold mt-1">${best ? formatStars(bestStars) : "—"}</div>
+                        <div class="text-[10px] text-slate-300 truncate mt-0.5">${best ? escapeHtml(best.name) : "Nincs edző"}</div>
+                    </button>
+                `;
+            }).join("");
+
+            const filtered = state.ownTeamFilter === "ALL"
+                ? state.ownStaff
+                : state.ownStaff.filter(s => s.team === state.ownTeamFilter);
+
+            const grid = document.getElementById("own-staff-grid");
+            if (filtered.length === 0) {
+                grid.innerHTML = `<div class="bg-fm-panel border border-fm-border rounded-2xl p-10 text-center text-sm text-slate-400">Nincs megjeleníthető saját stábtag ebben a csapatban. Tölts be egy .fm mentést az Adatbetöltés fülön!</div>`;
+                return;
+            }
+
+            const categories = [
+                { id: "leadership", title: "Vezetők", icon: "👔", badgeCls: "bg-indigo-500/15 text-indigo-300 border-indigo-500/30" },
+                { id: "coaching", title: "Edzés", icon: "⚽", badgeCls: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30" },
+                { id: "scouting", title: "Felderítők", icon: "🧭", badgeCls: "bg-amber-500/15 text-amber-300 border-amber-500/30" },
+                { id: "medical", title: "Orvosi", icon: "🩺", badgeCls: "bg-rose-500/15 text-rose-300 border-rose-500/30" }
+            ];
+
+            const renderStaffCard = (s) => {
+                const ddm = calcDDM(s);
+                const teamBadge = s.team === "Felnőtt" ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
+                    : s.team === "Tartalék" ? "bg-cyan-500/15 text-cyan-300 border-cyan-500/30"
+                    : "bg-amber-500/15 text-amber-300 border-amber-500/30";
+                const topRoles = getKnownRolesAbove10(s).slice(0, 3);
+                const knCount = (s.knowledge || []).length;
+                const isComp = state.compareIds.has(s.id);
+
+                return `
+                    <div onclick="openProfileModal('${s.id}', true)" class="bg-fm-panel hover:bg-fm-card border ${isComp ? 'border-cyan-500/60 ring-1 ring-cyan-500/30' : 'border-fm-border'} hover:border-emerald-500/50 rounded-2xl p-4 shadow-lg cursor-pointer transition-all flex flex-col justify-between gap-3">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="flex items-start gap-2 min-w-0">
+                                <input type="checkbox" ${isComp ? 'checked' : ''} onclick="event.stopPropagation(); toggleCompare('${s.id}'); renderOwnStaffTab();" title="Kijelölés összehasonlításra" class="mt-1 w-3.5 h-3.5 rounded bg-slate-900 border-slate-600 text-cyan-500 cursor-pointer shrink-0">
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-1.5">
+                                        <h4 class="text-sm font-bold text-white truncate">${escapeHtml(s.name)}</h4>
+                                        ${knCount > 0 ? `<span title="${knCount} ismert nemzet" class="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-500/40 text-amber-300 font-mono text-[10px] font-bold shrink-0">${knCount}</span>` : ""}
+                                    </div>
+                                    <p class="text-xs text-slate-400 truncate mt-0.5">${escapeHtml(s.job || "Stábtag")} • ${s.age} év</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${teamBadge}">${escapeHtml(s.team)}</span>
+                                <button onclick="event.stopPropagation(); jumpToSearchForOwnStaff('${s.id}')" title="Jelöltek keresése erre a szerepkörre" class="p-1.5 rounded-lg bg-slate-800 hover:bg-emerald-500 hover:text-slate-950 text-slate-300 transition-colors">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/></svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between text-[11px] bg-slate-900/70 rounded-xl px-3 py-2 border border-fm-border/70">
+                            <span class="text-cyan-300 font-medium truncate">${escapeHtml(s.personality || "Ismeretlen")}</span>
+                            <span class="font-mono text-slate-300 shrink-0 ml-2">DDM <strong class="text-white">${ddm.toFixed(1)}</strong></span>
+                        </div>
+
+                        ${topRoles.length > 0 ? `
+                            <div class="flex flex-wrap gap-1">
+                                ${topRoles.map(r => `<span class="text-[10px] px-2 py-0.5 rounded-md bg-slate-900 border border-slate-700 text-slate-300">${escapeHtml(r.label)} <strong class="text-emerald-400 font-mono">${r.val}</strong></span>`).join("")}
+                            </div>
+                        ` : ""}
+                    </div>
+                `;
+            };
+
+            grid.innerHTML = categories.map(cat => {
+                const members = filtered.filter(s => getOwnStaffCategory(s) === cat.id);
+                if (members.length === 0) return "";
+                return `
+                    <div class="space-y-2.5">
+                        <div class="flex items-center justify-between border-b border-fm-border/80 pb-2 px-1">
+                            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-200 flex items-center gap-2">
+                                <span>${cat.icon}</span>
+                                <span>${cat.title}</span>
+                                <span class="text-[11px] font-mono px-2 py-0.5 rounded-full border ${cat.badgeCls}">${members.length} fő</span>
+                            </h3>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3">
+                            ${members.map(renderStaffCard).join("")}
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        function openProfileModal(staffId, isOwn) {
+            const s = isOwn
+                ? state.ownStaff.find(x => x.id === staffId)
+                : (state.candidates.find(x => x.id === staffId) || state.ownStaff.find(x => x.id === staffId));
+            if (!s) return;
+
+            const knownRoles = getKnownRolesAbove10(s);
+            const ddm = calcDDM(s);
+            const groups = ["Edzés", "Mentális", "Orvosi", "Felderítés"];
+
+            const attrBlocks = groups.map(g => {
+                const items = ATTR_DEFS.filter(d => d.group === g);
+                return `
+                    <div class="bg-slate-900/70 border border-fm-border rounded-xl p-3 space-y-1.5">
+                        <h5 class="text-[10px] font-bold uppercase tracking-wider text-slate-400 border-b border-fm-border/60 pb-1">${g}</h5>
+                        ${items.map(d => {
+                            const v = s.attrs[d.key] || 0;
+                            const c = v >= 16 ? "text-emerald-400 font-bold" : v >= 13 ? "text-cyan-300 font-semibold" : v >= 10 ? "text-slate-200" : "text-slate-500";
+                            return `<div class="flex justify-between text-xs"><span class="text-slate-400">${d.label}</span><span class="font-mono ${c}">${v}</span></div>`;
+                        }).join("")}
+                    </div>
+                `;
+            }).join("");
+
+            const knowledgeHtml = (s.knowledge || []).length > 0 ? `
+                <div class="space-y-1.5">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Országismeret (${s.knowledge.length} nemzet)</h4>
+                    <div class="flex flex-wrap gap-1.5">
+                        ${s.knowledge.map(k => {
+                            const nat = resolveNationEntry(k);
+                            return `<span class="text-xs px-2.5 py-1 rounded-lg bg-slate-900 border border-fm-border text-slate-200">${escapeHtml(nat.hu)} <strong class="font-mono text-amber-400">${k.pct}%</strong></span>`;
+                        }).join("")}
+                    </div>
+                </div>
+            ` : "";
+
+            const modalBody = document.getElementById("profile-modal-body");
+            modalBody.innerHTML = `
+                <div class="flex items-start justify-between gap-3 border-b border-fm-border pb-3">
+                    <div>
+                        <h3 class="text-lg font-extrabold text-white">${escapeHtml(s.name)}</h3>
+                        <p class="text-xs text-slate-400 mt-0.5">${escapeHtml(s.job || "Stábtag")} • ${escapeHtml(s.club || state.clubName)} (${escapeHtml(s.team || "Felnőtt")}) • ${s.age} éves • UID: <span class="font-mono text-slate-300">${escapeHtml(s.uid || "-")}</span></p>
+                        <div class="flex flex-wrap items-center gap-2 mt-2">
+                            <span class="text-xs px-2.5 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 font-semibold">${escapeHtml(s.personality || "Ismeretlen")}</span>
+                            <span class="text-xs px-2.5 py-0.5 rounded-full bg-slate-900 border border-fm-border font-mono text-slate-300">DDM: <strong class="text-white">${ddm.toFixed(2)}</strong></span>
+                            <span class="text-xs px-2.5 py-0.5 rounded-full bg-slate-900 border border-fm-border font-mono text-slate-300">Fizetés: ${escapeHtml(s.wage || "-")}</span>
+                        </div>
+                    </div>
+                    <button onclick="closeProfileModal()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300">✕</button>
+                </div>
+
+                ${knownRoles.length > 0 ? `
+                    <div class="space-y-1.5">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Ismert szerepkörök (&gt;10)</h4>
+                        <div class="flex flex-wrap gap-1.5">
+                            ${knownRoles.map(r => `<span class="text-xs px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-200">${escapeHtml(r.label)} <strong class="font-mono text-emerald-400">${r.val}/20</strong></span>`).join("")}
+                        </div>
+                    </div>
+                ` : ""}
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">${attrBlocks}</div>
+
+                ${knowledgeHtml}
+
+                <div class="flex flex-wrap justify-end gap-2 pt-3 border-t border-fm-border">
+                    <button onclick="copyText('${escapeHtml(s.name)}', 'Név másolva')" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold">📋 Név másolása</button>
+                    ${s.uid ? `<button onclick="copyText('${escapeHtml(s.uid)}', 'UID másolva')" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 text-xs font-semibold font-mono">ID: ${escapeHtml(s.uid)}</button>` : ""}
+                    <button onclick="toggleCompare('${s.id}'); closeProfileModal();" class="px-3 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 text-xs font-semibold">⚖ Összehasonlításhoz</button>
+                    ${isOwn ? `<button onclick="closeProfileModal(); jumpToSearchForOwnStaff('${s.id}');" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold">🔍 Jelöltek keresése erre a posztra</button>` : ""}
+                </div>
+            `;
+            document.getElementById("profile-modal").classList.remove("hidden");
+        }
+
+        function closeProfileModal() {
+            document.getElementById("profile-modal").classList.add("hidden");
+        }
+
+        // =====================================================================
+        // 7. TAB 2/3/4: RECRUITMENT VIEW (LEADERSHIP / COACHES / SCOUTS)
+        // =====================================================================
+        function getCurrentRecruitConfig() {
+            if (state.recruitMode === "coaches") {
+                return COACHING_CATEGORIES.find(c => c.id === state.selectedCoachCatId) || COACHING_CATEGORIES[0];
+            }
+            if (state.recruitMode === "scouts") {
+                return SCOUT_ROLES.find(r => r.id === state.selectedScoutRoleId) || SCOUT_ROLES[0];
+            }
+            return LEADERSHIP_ROLES.find(r => r.id === state.selectedRoleId) || LEADERSHIP_ROLES[0];
+        }
+
+        function populateRecruitRoleDropdown() {
+            const sel = document.getElementById("recruit-role-select");
+            const lbl = document.getElementById("recruit-role-label");
+            if (state.recruitMode === "coaches") {
+                lbl.textContent = "Edzéskategória:";
+                sel.innerHTML = COACHING_CATEGORIES.map(c => `<option value="${c.id}" ${c.id === state.selectedCoachCatId ? "selected" : ""}>${escapeHtml(c.name)}</option>`).join("");
+            } else if (state.recruitMode === "scouts") {
+                lbl.textContent = "Felderítő poszt:";
+                sel.innerHTML = SCOUT_ROLES.map(r => `<option value="${r.id}" ${r.id === state.selectedScoutRoleId ? "selected" : ""}>${escapeHtml(r.name)}</option>`).join("");
+            } else {
+                lbl.textContent = "Szerepkör:";
+                sel.innerHTML = LEADERSHIP_ROLES.map(r => `<option value="${r.id}" ${r.id === state.selectedRoleId ? "selected" : ""}>${escapeHtml(r.name)}</option>`).join("");
+            }
+        }
+
+        function onRecruitRoleChange() {
+            const val = document.getElementById("recruit-role-select").value;
+            if (state.recruitMode === "coaches") state.selectedCoachCatId = val;
+            else if (state.recruitMode === "scouts") state.selectedScoutRoleId = val;
+            else state.selectedRoleId = val;
+            state.selectedCandId = null;
+            renderRecruitView();
+        }
+
+        function findOwnBaseline(cfg) {
+            if (state.recruitMode === "coaches") {
+                const coaches = state.ownStaff.filter(s => s.team === "Felnőtt" && /coach|manager|edző|menedzser/i.test(s.job || ""));
+                let best = null, bestVal = -1;
+                coaches.forEach(c => {
+                    const st = calcCoachStars(c, cfg).raw;
+                    if (st > bestVal) { bestVal = st; best = c; }
+                });
+                return best;
+            }
+            const matches = state.ownStaff.filter(s => {
+                if (cfg.team && s.team !== cfg.team) return false;
+                const j = (s.job || "").toLowerCase();
+                return (cfg.matchJob || []).some(m => j.includes(m));
+            });
+            if (matches.length === 0) return null;
+            matches.sort((a, b) => calcRoleScore(b, cfg) - calcRoleScore(a, cfg));
+            return matches[0];
+        }
+
+        function renderRecruitView() {
+            const cfg = getCurrentRecruitConfig();
+            const baseline = findOwnBaseline(cfg);
+            const baselineEl = document.getElementById("recruit-baseline-banner");
+
+            if (baseline) {
+                const bScore = state.recruitMode === "coaches"
+                    ? `${formatStars(calcCoachStars(baseline, cfg).stars)} (${calcCoachStars(baseline, cfg).raw.toFixed(2)}★)`
+                    : `${calcRoleScore(baseline, cfg).toFixed(2)} / 20`;
+                baselineEl.innerHTML = `
+                    <div class="flex items-center gap-2">
+                        <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">Saját alap (${escapeHtml(baseline.team)})</span>
+                        <strong class="text-white">${escapeHtml(baseline.name)}</strong>
+                        <span class="text-slate-400">(${escapeHtml(baseline.job)})</span>
+                    </div>
+                    <div class="flex items-center gap-3 font-mono">
+                        <span class="text-emerald-400 font-bold">${bScore}</span>
+                        <span class="text-slate-400">DDM: <strong class="text-white">${calcDDM(baseline).toFixed(1)}</strong></span>
+                        <button onclick="openProfileModal('${baseline.id}', true)" class="text-cyan-400 hover:underline font-sans font-semibold">Profil</button>
+                    </div>
+                `;
+            } else {
+                baselineEl.innerHTML = `
+                    <div class="flex items-center gap-2 text-amber-300">
+                        <span>⚠ Jelenleg nincs ilyen stábtag a saját ${escapeHtml(cfg.team || "Felnőtt")} csapatodnál.</span>
+                    </div>
+                `;
+            }
+
+            const search = (document.getElementById("recruit-search").value || "").toLowerCase().trim();
+            const knownOnly = document.getElementById("filter-known-role").checked;
+            const freeOnly = document.getElementById("filter-free-only").checked;
+            const sortBy = document.getElementById("recruit-sort-select").value;
+
+            let hiddenByRoleCount = 0;
+            const list = [];
+
+            for (const c of state.candidates) {
+                const roleRating = getBestJobRatingForKeys(c, cfg.jobRatingKeys);
+                if (knownOnly) {
+                    if (roleRating === null || roleRating <= 10) {
+                        hiddenByRoleCount++;
+                        continue;
+                    }
+                }
+                if (freeOnly) {
+                    const cl = (c.club || "").trim().toLowerCase();
+                    if (cl !== "" && cl !== "-" && cl !== "nincs" && cl !== "szabadon igazolható") continue;
+                }
+                if (search) {
+                    const knStr = (c.knowledge || []).map(k => resolveNationEntry(k).hu + " " + resolveNationEntry(k).en).join(" ");
+                    const hay = `${c.name} ${c.club} ${c.job} ${c.personality} ${knStr}`.toLowerCase();
+                    if (!hay.includes(search)) continue;
+                }
+                const score = state.recruitMode === "coaches" ? calcCoachStars(c, cfg).raw : calcRoleScore(c, cfg);
+                const stars = state.recruitMode === "coaches" ? calcCoachStars(c, cfg).stars : null;
+                list.push({
+                    staff: c,
+                    score,
+                    stars,
+                    ddm: calcDDM(c),
+                    roleRating: roleRating ?? 0,
+                    knCount: (c.knowledge || []).length
+                });
+            }
+
+            list.sort((a, b) => {
+                if (sortBy === "ddm") return b.ddm - a.ddm || b.score - a.score;
+                if (sortBy === "jobRating") return b.roleRating - a.roleRating || b.score - a.score;
+                if (sortBy === "knowledge") return b.knCount - a.knCount || b.score - a.score;
+                if (sortBy === "age") return a.staff.age - b.staff.age || b.score - a.score;
+                return b.score - a.score || b.ddm - a.ddm;
+            });
+
+            document.getElementById("recruit-count").textContent = list.length;
+            document.getElementById("recruit-hidden-note").textContent = hiddenByRoleCount > 0 ? `(${hiddenByRoleCount} elrejtve ≤10 ismeret miatt)` : "";
+
+            const compBar = document.getElementById("recruit-compare-bar");
+            if (state.compareIds.size > 0) {
+                compBar.classList.remove("hidden");
+                compBar.innerHTML = `
+                    <span class="text-cyan-200 font-semibold">⚖ Összehasonlításra kijelölve: <strong class="font-mono text-white">${state.compareIds.size}</strong> fő ${state.compareIds.size >= 2 ? '<span class="text-emerald-300">(jobb oldalon aktív)</span>' : '<span class="text-slate-400">(jelölj ki még 1-et az egymás melletti nézethez)</span>'}</span>
+                    <div class="flex items-center gap-1.5">
+                        ${state.compareIds.size >= 2 ? `<button onclick="switchTab('compare')" class="px-2 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 border border-cyan-500/40 font-semibold">Teljes nézet →</button>` : ""}
+                        <button onclick="clearCompare()" class="px-2 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 font-semibold">Kijelölés törlése</button>
+                    </div>
+                `;
+            } else {
+                compBar.classList.add("hidden");
+                compBar.innerHTML = "";
+            }
+
+            const visible = list.slice(0, 80);
+            if (visible.length === 0) {
+                document.getElementById("recruit-list").innerHTML = `
+                    <div class="p-8 text-center text-xs text-slate-400 space-y-2">
+                        <p>Nincs találat a jelenlegi szűrőkkel.</p>
+                        ${hiddenByRoleCount > 0 ? `<p class="text-amber-300">Kapcsold ki az „Ismert szerepkör (&gt;10)” pipát, ha mindenkit látni akarsz.</p>` : ""}
+                    </div>`;
+                if (state.compareIds.size >= 2) {
+                    renderRecruitMultiCompare(baseline, cfg);
+                } else {
+                    document.getElementById("recruit-detail-panel").innerHTML = `<p class="text-sm text-slate-500 text-center py-12">Nincs kiválasztott jelölt.</p>`;
+                }
+                return;
+            }
+
+            if (!state.selectedCandId || !visible.some(x => x.staff.id === state.selectedCandId)) {
+                state.selectedCandId = visible[0].staff.id;
+            }
+
+            const baseScore = baseline
+                ? (state.recruitMode === "coaches" ? calcCoachStars(baseline, cfg).raw : calcRoleScore(baseline, cfg))
+                : null;
+
+            document.getElementById("recruit-list").innerHTML = visible.map((item, idx) => {
+                const c = item.staff;
+                const isSel = c.id === state.selectedCandId;
+                const isShort = state.shortlistIds.has(c.id);
+                const isComp = state.compareIds.has(c.id);
+                const delta = baseScore !== null ? round2(item.score - baseScore) : null;
+                const deltaHtml = delta !== null
+                    ? `<span class="text-[10px] font-mono font-bold ${delta > 0 ? 'text-emerald-400' : delta < 0 ? 'text-rose-400' : 'text-slate-500'}">${delta > 0 ? '+' : ''}${delta.toFixed(1)}</span>`
+                    : "";
+
+                const scoreText = state.recruitMode === "coaches"
+                    ? `${item.stars.toFixed(1)}★`
+                    : item.score.toFixed(2);
+
+                const scoutBadge = state.recruitMode === "scouts"
+                    ? `<span title="${item.knCount} ismert nemzet" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1 rounded bg-amber-500/20 border border-amber-500/40 text-amber-300 font-mono text-[10px] font-bold shrink-0">${item.knCount}</span>`
+                    : "";
+
+                return `
+                    <div onclick="selectCandidate('${c.id}')" class="p-2.5 sm:p-3 cursor-pointer transition-colors flex items-center justify-between gap-2 ${isSel ? 'bg-emerald-500/15 ring-1 ring-inset ring-emerald-500/40' : 'hover:bg-slate-800/50'}">
+                        <div class="flex items-start gap-2 min-w-0 flex-1">
+                            <input type="checkbox" ${isComp ? 'checked' : ''} onclick="event.stopPropagation(); toggleCompare('${c.id}')" title="Kijelölés összehasonlításra" class="mt-1 w-3.5 h-3.5 rounded bg-slate-900 border-slate-600 text-cyan-500 cursor-pointer shrink-0">
+                            <div class="min-w-0 flex-1">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="text-[11px] font-mono text-slate-500 shrink-0">${idx + 1}.</span>
+                                    <span class="text-xs sm:text-sm font-bold text-white truncate">${escapeHtml(c.name)}</span>
+                                    ${scoutBadge}
+                                </div>
+                                <div class="text-[11px] text-slate-400 truncate mt-0.5">
+                                    ${escapeHtml(c.club || "Szabadon igazolható")} • ${c.age} év
+                                    ${item.roleRating > 0 ? `• <span class="text-emerald-400 font-mono">${item.roleRating}/20</span>` : ""}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <div class="flex items-center gap-1" onclick="event.stopPropagation()">
+                                <button onclick="toggleShortlist('${c.id}')" title="${isShort ? 'Eltávolítás a rövidlistáról' : 'Hozzáadás a rövidlistához'}" class="p-1.5 rounded-lg border text-xs transition-colors ${isShort ? 'bg-amber-500/20 border-amber-500/40 text-amber-300' : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-amber-300'}">${isShort ? '★' : '☆'}</button>
+                                <button onclick="copyText('${escapeHtml(c.name)}', 'Név másolva')" title="Név másolása" class="p-1.5 rounded-lg bg-slate-900 hover:bg-emerald-500 hover:text-slate-950 border border-slate-700 text-slate-300 text-[11px] transition-colors">📋</button>
+                                ${c.uid ? `<button onclick="copyText('${escapeHtml(c.uid)}', 'UID másolva')" title="UID másolása (${escapeHtml(c.uid)})" class="px-1.5 py-1 rounded-lg bg-slate-900 hover:bg-cyan-500 hover:text-slate-950 border border-slate-700 text-cyan-300 font-mono text-[10px] font-bold transition-colors">ID</button>` : ""}
+                            </div>
+                            <div class="text-right flex flex-col items-end gap-0.5 min-w-[52px]">
+                                <span class="px-2 py-0.5 rounded-md border font-mono text-xs font-extrabold ${scoreBadgeClass(state.recruitMode === 'coaches' ? item.score * 4 : item.score)}">${scoreText}</span>
+                                ${deltaHtml}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+
+            if (state.compareIds.size >= 2) {
+                renderRecruitMultiCompare(baseline, cfg);
+            } else {
+                renderRecruitRightPanel(visible.find(x => x.staff.id === state.selectedCandId)?.staff, baseline, cfg);
+            }
+        }
+
+        function renderRecruitMultiCompare(baseline, cfg) {
+            const panel = document.getElementById("recruit-detail-panel");
+            const checkedList = [...state.compareIds].map(findStaffById).filter(Boolean);
+            if (checkedList.length < 2) {
+                renderRecruitRightPanel(checkedList[0] || null, baseline, cfg);
+                return;
+            }
+
+            const cols = [];
+            if (baseline && state.includeBaselineInCompare && !checkedList.some(s => s.id === baseline.id)) {
+                cols.push({ staff: baseline, isBaseline: true });
+            }
+            checkedList.forEach(s => cols.push({ staff: s, isBaseline: baseline && s.id === baseline.id }));
+
+            const weightsMap = cfg.weights || {};
+            const scores = cols.map(c => state.recruitMode === "coaches" ? calcCoachStars(c.staff, cfg).raw : calcRoleScore(c.staff, cfg));
+            const maxScore = Math.max(...scores);
+            const ddms = cols.map(c => calcDDM(c.staff));
+            const maxDdm = Math.max(...ddms);
+            const jobRatings = cols.map(c => getBestJobRatingForKeys(c.staff, cfg.jobRatingKeys) ?? -1);
+            const maxJr = Math.max(...jobRatings);
+            const knCounts = cols.map(c => (c.staff.knowledge || []).length);
+            const maxKn = Math.max(...knCounts);
+
+            const groups = ["Edzés", "Mentális", "Orvosi", "Felderítés"];
+            const attrRowsHtml = groups.map(g => {
+                const items = ATTR_DEFS.filter(d => d.group === g);
+                const groupHeader = `
+                    <tr class="bg-slate-900/90">
+                        <td colspan="${cols.length + 1}" class="py-1.5 px-2.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 border-t border-fm-border">${g}</td>
+                    </tr>
+                `;
+                const rows = items.map(d => {
+                    const weight = weightsMap[d.key] || 0;
+                    const isKey = weight > 0;
+                    const vals = cols.map(c => c.staff.attrs[d.key] || 0);
+                    const maxV = Math.max(...vals);
+                    return `
+                        <tr class="${isKey ? 'bg-emerald-500/10' : 'hover:bg-slate-800/30'}">
+                            <td class="py-1.5 px-2.5 text-[11px] sticky left-0 z-10 ${isKey ? 'bg-emerald-950/90 text-emerald-200 font-semibold border-l-2 border-emerald-400' : 'bg-fm-panel text-slate-400'} whitespace-nowrap">
+                                ${escapeHtml(d.label)}${isKey ? ` <span class="text-[9px] font-mono text-emerald-400">(${weight}x)</span>` : ""}
+                            </td>
+                            ${vals.map(v => `
+                                <td class="py-1.5 px-2.5 text-center font-mono text-xs ${v === maxV && maxV > 0 ? 'text-emerald-400 font-extrabold bg-emerald-500/10' : v >= 13 ? 'text-slate-200' : 'text-slate-500'}">${v}</td>
+                            `).join("")}
+                        </tr>
+                    `;
+                }).join("");
+                return groupHeader + rows;
+            }).join("");
+
+            panel.innerHTML = `
+                <div class="space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-fm-border pb-3">
+                        <div>
+                            <h3 class="text-sm sm:text-base font-extrabold text-white flex items-center gap-2">
+                                ⚖ Egymás melletti összehasonlítás
+                                <span class="text-xs font-mono px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">${checkedList.length} kijelölt</span>
+                            </h3>
+                            <p class="text-[11px] text-slate-400 mt-0.5">Szerepkör: <strong class="text-emerald-400">${escapeHtml(cfg.name)}</strong> • Zölddel kiemelve a kulcsértékek és a legjobb értékek.</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            ${baseline ? `
+                                <label class="inline-flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer select-none bg-slate-900 border border-fm-border px-2.5 py-1.5 rounded-xl">
+                                    <input type="checkbox" ${state.includeBaselineInCompare ? 'checked' : ''} onchange="state.includeBaselineInCompare=this.checked; renderRecruitView();" class="w-3.5 h-3.5 rounded text-emerald-500 bg-slate-950 border-slate-600">
+                                    <span>Saját alap (${escapeHtml(baseline.name)})</span>
+                                </label>
+                            ` : ""}
+                            <button onclick="switchTab('compare')" class="px-2.5 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 text-xs font-semibold">Teljes nézet →</button>
+                            <button onclick="clearCompare()" class="px-2.5 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 text-xs font-semibold">Kilépés (✕)</button>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto max-h-[600px] overflow-y-auto rounded-xl border border-fm-border">
+                        <table class="w-full text-left border-collapse">
+                            <thead class="sticky top-0 z-20 bg-slate-900 border-b border-fm-border">
+                                <tr>
+                                    <th class="py-2.5 px-2.5 text-[11px] uppercase tracking-wider text-slate-400 sticky left-0 z-30 bg-slate-900 min-w-[155px]">Mutató</th>
+                                    ${cols.map(c => {
+                                        const s = c.staff;
+                                        const isShort = state.shortlistIds.has(s.id);
+                                        return `
+                                            <th class="py-2.5 px-2.5 min-w-[140px] align-top ${c.isBaseline ? 'bg-emerald-950/40 border-x border-emerald-500/30' : ''}">
+                                                <div class="flex items-start justify-between gap-1">
+                                                    <div class="min-w-0">
+                                                        ${c.isBaseline ? `<span class="inline-block text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 mb-0.5">Saját alap</span>` : ""}
+                                                        <div class="text-xs font-bold text-white truncate max-w-[115px]" title="${escapeHtml(s.name)}">${escapeHtml(s.name)}</div>
+                                                        <div class="text-[10px] font-normal text-slate-400 truncate max-w-[115px]">${escapeHtml(s.club || "Szabad")} • ${s.age} év</div>
+                                                    </div>
+                                                    ${!c.isBaseline ? `<button onclick="toggleCompare('${s.id}')" title="Eltávolítás az összehasonlításból" class="text-slate-500 hover:text-rose-400 text-xs font-bold px-1">✕</button>` : ""}
+                                                </div>
+                                                <div class="flex items-center gap-1 mt-1.5">
+                                                    <button onclick="copyText('${escapeHtml(s.name)}', 'Név másolva')" title="Név másolása" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-emerald-500 hover:text-slate-950 text-[10px] text-slate-300">📋</button>
+                                                    ${s.uid ? `<button onclick="copyText('${escapeHtml(s.uid)}', 'UID másolva')" title="UID másolása" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-cyan-500 hover:text-slate-950 text-[10px] font-mono text-cyan-300">ID</button>` : ""}
+                                                    ${!c.isBaseline ? `<button onclick="toggleShortlist('${s.id}')" title="Rövidlista" class="px-1.5 py-0.5 rounded text-[10px] ${isShort ? 'bg-amber-500/20 text-amber-300' : 'bg-slate-800 text-slate-400 hover:text-amber-300'}">${isShort ? '★' : '☆'}</button>` : ""}
+                                                </div>
+                                            </th>
+                                        `;
+                                    }).join("")}
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-fm-border/40">
+                                <tr class="bg-slate-900/70">
+                                    <td class="py-2 px-2.5 text-xs font-bold text-emerald-400 sticky left-0 z-10 bg-slate-900">${state.recruitMode === 'coaches' ? 'Edzéscsillag' : 'Szerepkör pont'}</td>
+                                    ${cols.map((c, idx) => {
+                                        const sc = scores[idx];
+                                        const isBest = sc === maxScore && maxScore > 0;
+                                        const txt = state.recruitMode === "coaches"
+                                            ? `${formatStars(calcCoachStars(c.staff, cfg).stars, 12)} (${sc.toFixed(2)})`
+                                            : `${sc.toFixed(2)}`;
+                                        return `<td class="py-2 px-2.5 text-center font-mono text-xs font-extrabold ${isBest ? 'text-emerald-300 bg-emerald-500/15' : 'text-white'}">${txt}</td>`;
+                                    }).join("")}
+                                </tr>
+                                <tr class="bg-slate-900/50">
+                                    <td class="py-1.5 px-2.5 text-xs font-semibold text-cyan-300 sticky left-0 z-10 bg-slate-900">DDM Átlag</td>
+                                    ${ddms.map(d => `<td class="py-1.5 px-2.5 text-center font-mono text-xs font-bold ${d === maxDdm && maxDdm > 0 ? 'text-emerald-400' : 'text-cyan-300'}">${d.toFixed(2)}</td>`).join("")}
+                                </tr>
+                                <tr class="bg-slate-900/40">
+                                    <td class="py-1.5 px-2.5 text-xs text-slate-300 sticky left-0 z-10 bg-slate-900">Szerepkör ismeret</td>
+                                    ${jobRatings.map(jr => `<td class="py-1.5 px-2.5 text-center font-mono text-xs ${jr === maxJr && maxJr > 0 ? 'text-emerald-400 font-bold' : 'text-amber-300'}">${jr >= 0 ? `${jr}/20` : "—"}</td>`).join("")}
+                                </tr>
+                                ${state.recruitMode === "scouts" ? `
+                                    <tr class="bg-slate-900/40">
+                                        <td class="py-1.5 px-2.5 text-xs text-slate-300 sticky left-0 z-10 bg-slate-900">Ismert nemzetek</td>
+                                        ${knCounts.map(k => `<td class="py-1.5 px-2.5 text-center font-mono text-xs ${k === maxKn && maxKn > 0 ? 'text-emerald-400 font-bold' : 'text-amber-300'}">${k} db</td>`).join("")}
+                                    </tr>
+                                ` : ""}
+                                <tr>
+                                    <td class="py-1.5 px-2.5 text-xs text-slate-400 sticky left-0 z-10 bg-fm-panel">Személyiség</td>
+                                    ${cols.map(c => `<td class="py-1.5 px-2.5 text-center text-[11px] text-cyan-200">${escapeHtml(c.staff.personality || "-")}</td>`).join("")}
+                                </tr>
+                                <tr>
+                                    <td class="py-1.5 px-2.5 text-xs text-slate-400 sticky left-0 z-10 bg-fm-panel">Fizetés</td>
+                                    ${cols.map(c => `<td class="py-1.5 px-2.5 text-center font-mono text-[11px] text-slate-300">${escapeHtml(c.staff.wage || "-")}</td>`).join("")}
+                                </tr>
+                                ${attrRowsHtml}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+
+        function selectCandidate(id) {
+            state.selectedCandId = id;
+            renderRecruitView();
+        }
+
+        function buildTextEvaluation(cand, baseline, cfg, score, stars, ddm) {
+            const weightEntries = Object.entries(cfg.weights || {}).sort((a, b) => b[1] - a[1]);
+            const topKeys = weightEntries
+                .map(([k, w]) => ({ key: k, label: ATTR_DEFS.find(d => d.key === k)?.label || k, val: cand.attrs[k] || 0, w }))
+                .sort((a, b) => b.val - a.val);
+            const strengths = topKeys.filter(x => x.val >= 14).slice(0, 3);
+            const weaknesses = [...topKeys].reverse().filter(x => x.val <= 11).slice(0, 2);
+
+            let verdictTitle = "";
+            let verdictClass = "border-cyan-500/40 bg-cyan-950/30";
+            let verdictDesc = "";
+
+            if (baseline) {
+                const baseScore = state.recruitMode === "coaches" ? calcCoachStars(baseline, cfg).raw : calcRoleScore(baseline, cfg);
+                const diff = round2(score - baseScore);
+                const unit = state.recruitMode === "coaches" ? " csillaggal" : " ponttal";
+                const strongThreshold = state.recruitMode === "coaches" ? 0.4 : 1.5;
+                const mildThreshold = state.recruitMode === "coaches" ? 0.15 : 0.4;
+
+                if (diff >= strongThreshold) {
+                    verdictTitle = "Egyértelmű erősítés a jelenlegi stábtaghoz képest";
+                    verdictClass = "border-emerald-500/40 bg-emerald-950/30";
+                    verdictDesc = `${cand.name} (+${diff.toFixed(2)}${unit}) érdemi minőségi ugrást jelentene ${baseline.name} helyett ebben a szerepkörben.`;
+                } else if (diff >= mildThreshold) {
+                    verdictTitle = "Kisebb előrelépés a jelenlegi opcióhoz képest";
+                    verdictClass = "border-cyan-500/40 bg-cyan-950/30";
+                    verdictDesc = `${cand.name} (+${diff.toFixed(2)}${unit}) valamivel erősebb, mint ${baseline.name}, így kedvező fizetési igény esetén megéri a csere.`;
+                } else if (diff > -mildThreshold) {
+                    verdictTitle = "Hasonló szintű alternatíva";
+                    verdictClass = "border-amber-500/40 bg-amber-950/25";
+                    verdictDesc = `${cand.name} (${diff >= 0 ? '+' : ''}${diff.toFixed(2)}${unit}) nagyjából egy szinten van ${baseline.name} tudásával — inkább a személyiség, a kor vagy a fizetés dönthet.`;
+                } else {
+                    verdictTitle = "Gyengébb a jelenlegi saját stábtagnál";
+                    verdictClass = "border-rose-500/40 bg-rose-950/25";
+                    verdictDesc = `${cand.name} (${diff.toFixed(2)}${unit}) elmarad ${baseline.name} szakmai szintjétől, csak kiegészítő szerepkörbe vagy olcsóbb megoldásként érdemes megfontolni.`;
+                }
+            } else {
+                const normScore = state.recruitMode === "coaches" ? score * 4 : score;
+                if (normScore >= 15.5) {
+                    verdictTitle = "Kiváló választás az üres posztra";
+                    verdictClass = "border-emerald-500/40 bg-emerald-950/30";
+                    verdictDesc = `${cand.name} kiemelkedő értékekkel töltené be a jelenleg üres ${cfg.name} pozíciót.`;
+                } else if (normScore >= 13) {
+                    verdictTitle = "Megbízható, jó jelölt az üres posztra";
+                    verdictClass = "border-cyan-500/40 bg-cyan-950/30";
+                    verdictDesc = `${cand.name} stabil, jó szakmai alapot adna a jelenleg üres ${cfg.name} pozícióra.`;
+                } else {
+                    verdictTitle = "Átlagos / átmeneti megoldás";
+                    verdictClass = "border-amber-500/40 bg-amber-950/25";
+                    verdictDesc = `${cand.name} inkább átmeneti megoldásnak tekinthető a(z) ${cfg.name} posztra, érdemes tovább keresni erősebb kulcsértékekkel.`;
+                }
+            }
+
+            const notes = [];
+            if (strengths.length > 0) {
+                notes.push(`<strong>Erősségek:</strong> ${strengths.map(s => `${escapeHtml(s.label)} (${s.val})`).join(", ")}.`);
+            }
+            if (weaknesses.length > 0) {
+                notes.push(`<strong>Gyengébb pontok:</strong> ${weaknesses.map(w => `${escapeHtml(w.label)} (${w.val})`).join(", ")}.`);
+            }
+
+            const ddmText = ddm >= 15 ? "kiváló" : ddm >= 12.5 ? "megbízható" : "visszafogott";
+            notes.push(`<strong>Mentális alap (DDM ${ddm.toFixed(1)}):</strong> ${ddmText} (Elszántság ${cand.attrs.determination || 0}, Tekintély ${cand.attrs.authority || 0}, Motiválás ${cand.attrs.motivating || 0}).`);
+
+            const pLower = (cand.personality || "").toLowerCase();
+            if (pLower.includes("tökéletes profi") || pLower.includes("kőkemény profi") || pLower.includes("nagyon profi") || pLower.includes("elszánt")) {
+                notes.push(`<strong>Személyiség:</strong> A(z) <em>${escapeHtml(cand.personality)}</em> mentalitás kifejezetten pozitív hatással van a játékosok és a fiatalok fejlődésére.`);
+            } else if (cand.personality && cand.personality !== "Ismeretlen") {
+                notes.push(`<strong>Személyiség:</strong> ${escapeHtml(cand.personality)}.`);
+            }
+
+            if (state.recruitMode === "scouts" && (cand.knowledge || []).length > 0) {
+                const ownNations = new Set();
+                state.ownStaff.forEach(s => (s.knowledge || []).forEach(k => ownNations.add(resolveNationEntry(k).hu)));
+                const newNations = cand.knowledge
+                    .map(k => ({ nat: resolveNationEntry(k), pct: k.pct }))
+                    .filter(x => !ownNations.has(x.nat.hu))
+                    .sort((a, b) => b.nat.yr - a.nat.yr);
+                if (newNations.length > 0) {
+                    notes.push(`<strong>Új világismeret:</strong> ${newNations.length} új országot hozna a klubnak (kiemelt: ${newNations.slice(0, 3).map(x => `${escapeHtml(x.nat.hu)} ${x.pct}%`).join(", ")}).`);
+                } else {
+                    notes.push(`<strong>Világismeret:</strong> ${cand.knowledge.length} országot ismer, de ezek már le vannak fedve a saját felderítőid által.`);
+                }
+            }
+
+            return `
+                <div class="rounded-xl border p-3.5 space-y-2 ${verdictClass}">
+                    <div class="flex items-center justify-between gap-2">
+                        <h4 class="text-xs font-extrabold uppercase tracking-wider text-white">📊 Szöveges értékelés</h4>
+                        <span class="text-[11px] font-semibold text-slate-200">${escapeHtml(verdictTitle)}</span>
+                    </div>
+                    <p class="text-xs text-slate-200 leading-relaxed">${escapeHtml(verdictDesc)}</p>
+                    <ul class="space-y-1 text-[11px] text-slate-300 list-disc list-inside">
+                        ${notes.map(n => `<li>${n}</li>`).join("")}
+                    </ul>
+                </div>
+            `;
+        }
+
+        function renderRecruitRightPanel(cand, baseline, cfg) {
+            const panel = document.getElementById("recruit-detail-panel");
+            if (!cand) {
+                panel.innerHTML = `<p class="text-sm text-slate-500 text-center py-12">Válassz ki egy jelöltet.</p>`;
+                return;
+            }
+
+            const ddm = calcDDM(cand);
+            const score = state.recruitMode === "coaches" ? calcCoachStars(cand, cfg).raw : calcRoleScore(cand, cfg);
+            const stars = state.recruitMode === "coaches" ? calcCoachStars(cand, cfg).stars : null;
+            const knownRoles = getKnownRolesAbove10(cand);
+            const isShort = state.shortlistIds.has(cand.id);
+            const isComp = state.compareIds.has(cand.id);
+
+            const weightsMap = cfg.weights || {};
+            const groups = ["Edzés", "Mentális", "Orvosi", "Felderítés"];
+            const allAttrGroupsHtml = groups.map(g => {
+                const items = ATTR_DEFS.filter(d => d.group === g);
+                return `
+                    <div class="bg-slate-900/60 border border-fm-border rounded-xl p-2.5 space-y-1">
+                        <h5 class="text-[10px] font-bold uppercase tracking-wider text-slate-400 border-b border-fm-border/60 pb-1 mb-1.5">${g}</h5>
+                        ${items.map(d => {
+                            const val = cand.attrs[d.key] || 0;
+                            const weight = weightsMap[d.key] || 0;
+                            const isKey = weight > 0;
+                            const bVal = baseline ? (baseline.attrs[d.key] || 0) : null;
+                            const diff = (isKey && bVal !== null) ? round2(val - bVal) : null;
+                            const valCls = val >= 16 ? "text-emerald-400 font-bold" : val >= 13 ? "text-cyan-300 font-semibold" : val >= 10 ? "text-slate-200" : "text-slate-500";
+                            const rowCls = isKey
+                                ? "bg-emerald-500/15 border-l-2 border-emerald-400 px-1.5 py-0.5 rounded-r"
+                                : "px-1.5 py-0.5";
+                            return `
+                                <div class="flex items-center justify-between gap-1 text-[11px] ${rowCls}">
+                                    <span class="${isKey ? 'text-emerald-200 font-semibold' : 'text-slate-400'} truncate">
+                                        ${escapeHtml(d.label)}${isKey ? ` <span class="text-[9px] font-mono text-emerald-400/90">(${weight}x)</span>` : ""}
+                                    </span>
+                                    <div class="flex items-center gap-1.5 font-mono shrink-0">
+                                        <span class="${valCls}">${val}</span>
+                                        ${diff !== null ? `<span class="text-[10px] ${diff > 0 ? 'text-emerald-400' : diff < 0 ? 'text-rose-400' : 'text-slate-500'}">${diff > 0 ? '+' : ''}${diff}</span>` : ""}
+                                    </div>
+                                </div>
+                            `;
+                        }).join("")}
+                    </div>
+                `;
+            }).join("");
+
+            const knowledgeBlock = (cand.knowledge || []).length > 0 ? `
+                <div class="space-y-1.5 pt-3 border-t border-fm-border">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Országismeret (${cand.knowledge.length} nemzet)</div>
+                    <div class="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto">
+                        ${cand.knowledge.map(k => {
+                            const nat = resolveNationEntry(k);
+                            return `<span class="text-[11px] px-2 py-0.5 rounded-lg bg-slate-900 border border-fm-border text-slate-200">${escapeHtml(nat.hu)} <strong class="font-mono text-amber-400">${k.pct}%</strong></span>`;
+                        }).join("")}
+                    </div>
+                </div>
+            ` : "";
+
+            const textEvalHtml = buildTextEvaluation(cand, baseline, cfg, score, stars, ddm);
+
+            panel.innerHTML = `
+                <div class="space-y-4">
+                    <!-- Header -->
+                    <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b border-fm-border pb-3">
+                        <div>
+                            <h3 class="text-lg font-extrabold text-white">${escapeHtml(cand.name)}</h3>
+                            <p class="text-xs text-slate-400 mt-0.5">${escapeHtml(cand.job || "Stábtag")} • ${escapeHtml(cand.club || "Szabadon igazolható")} • ${cand.age} éves</p>
+                            <div class="flex flex-wrap items-center gap-2 mt-2">
+                                <span class="text-xs px-2.5 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 font-semibold">${escapeHtml(cand.personality || "Ismeretlen")}</span>
+                                <span class="text-xs font-mono text-slate-400">Fizetés: <strong class="text-slate-200">${escapeHtml(cand.wage || "-")}</strong></span>
+                                ${cand.uid ? `<span class="text-xs font-mono text-slate-500">UID: ${escapeHtml(cand.uid)}</span>` : ""}
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5 shrink-0">
+                            <button onclick="copyText('${escapeHtml(cand.name)}', 'Név másolva')" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-emerald-500 hover:text-slate-950 text-slate-200 text-xs font-semibold transition-all">📋 Név</button>
+                            ${cand.uid ? `<button onclick="copyText('${escapeHtml(cand.uid)}', 'UID másolva')" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-cyan-500 hover:text-slate-950 text-cyan-300 text-xs font-mono font-semibold transition-all">ID</button>` : ""}
+                            <button onclick="toggleShortlist('${cand.id}')" class="px-2.5 py-1.5 rounded-xl border text-xs font-semibold transition-all ${isShort ? 'bg-amber-500/20 border-amber-500/50 text-amber-300' : 'bg-slate-800 border-slate-700 text-slate-300 hover:text-white'}">${isShort ? '★ Listán' : '☆ Rövidlista'}</button>
+                            <button onclick="toggleCompare('${cand.id}')" class="px-2.5 py-1.5 rounded-xl border text-xs font-semibold transition-all ${isComp ? 'bg-cyan-500/20 border-cyan-500/50 text-cyan-300' : 'bg-slate-800 border-slate-700 text-slate-300 hover:text-white'}">⚖ Összehas.</button>
+                        </div>
+                    </div>
+
+                    <!-- KPI Cards -->
+                    <div class="grid grid-cols-3 gap-2.5">
+                        <div class="bg-slate-900 border border-emerald-500/35 rounded-xl p-3 text-center">
+                            <div class="text-[10px] uppercase tracking-wider text-emerald-400 font-bold">${state.recruitMode === 'coaches' ? 'Edzéscsillag' : 'Szerepkör pont'}</div>
+                            <div class="text-base font-mono font-extrabold text-white mt-0.5">${state.recruitMode === 'coaches' ? `${formatStars(stars)} (${score.toFixed(2)})` : `${score.toFixed(2)} / 20`}</div>
+                        </div>
+                        <div class="bg-slate-900 border border-fm-border rounded-xl p-3 text-center">
+                            <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">DDM Alap</div>
+                            <div class="text-base font-mono font-bold text-cyan-300 mt-0.5">${ddm.toFixed(2)}</div>
+                        </div>
+                        <div class="bg-slate-900 border border-fm-border rounded-xl p-3 text-center">
+                            <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Szerepkör ismeret</div>
+                            <div class="text-base font-mono font-bold text-amber-300 mt-0.5">${getBestJobRatingForKeys(cand, cfg.jobRatingKeys) ?? "—"}/20</div>
+                        </div>
+                    </div>
+
+                    <!-- Known Roles > 10 -->
+                    <div class="space-y-1.5">
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Ismert szerepkörök (&gt;10)</div>
+                        <div class="flex flex-wrap gap-1.5">
+                            ${knownRoles.length > 0
+                                ? knownRoles.map(r => `<span class="text-xs px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-200">${escapeHtml(r.label)} <strong class="font-mono text-emerald-400">${r.val}/20</strong></span>`).join("")
+                                : `<span class="text-xs text-slate-500">Nincs 10 feletti rögzített szerepkör-ismeret.</span>`}
+                        </div>
+                    </div>
+
+                    <!-- All 22 Attributes (Key Attributes Highlighted) -->
+                    <div class="space-y-2 pt-2 border-t border-fm-border">
+                        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                            <span class="font-bold uppercase tracking-wider text-slate-400">Összes tulajdonság <span class="text-emerald-400 font-normal normal-case">(zölddel kiemelve: ${escapeHtml(cfg.name)} kulcsértékek)</span></span>
+                            ${baseline ? `<span class="text-slate-400">+/- eltérés: <strong class="text-white">${escapeHtml(baseline.name)}</strong></span>` : ""}
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">${allAttrGroupsHtml}</div>
+                    </div>
+
+                    ${knowledgeBlock}
+
+                    <!-- Textual Evaluation -->
+                    ${textEvalHtml}
+                </div>
+            `;
+        }
+
+        // =====================================================================
+        // 8. TAB 5: VILÁGISMERET (WORLD KNOWLEDGE + SCOUT RECOMMENDATIONS)
+        // =====================================================================
+        function renderWorldKnowledgeTab() {
+            const ownKnowledge = new Map();
+            const unresolvedIds = new Set();
+
+            state.ownStaff.forEach(s => {
+                (s.knowledge || []).forEach(k => {
+                    if (String(k.nation || "").startsWith("Nation #") || String(k.nation || "").startsWith("DB #")) {
+                        unresolvedIds.add(k.nation);
+                    }
+                    const nat = resolveNationEntry(k);
+                    const cur = ownKnowledge.get(nat.hu) || { maxPct: 0, scouts: [] };
+                    if (k.pct > cur.maxPct) cur.maxPct = k.pct;
+                    cur.scouts.push({ name: s.name, pct: k.pct });
+                    ownKnowledge.set(nat.hu, cur);
+                });
+            });
+
+            const pillsEl = document.getElementById("world-continent-pills");
+            const allConts = ["ALL", ...CONTINENT_ORDER];
+            pillsEl.innerHTML = allConts.map(c => {
+                const active = state.worldContinent === c;
+                const label = c === "ALL" ? "Összes kontinens" : c;
+                return `<button onclick="state.worldContinent='${c}'; renderWorldKnowledgeTab();" class="px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${active ? 'bg-emerald-500 text-slate-950' : 'bg-slate-900 text-slate-400 hover:text-white border border-fm-border'}">${label}</button>`;
+            }).join("");
+
+            const statusFilter = document.getElementById("world-status-filter").value;
+            const search = (document.getElementById("world-search").value || "").toLowerCase().trim();
+
+            const activeNations = WORLD_NATIONS.filter(n => state.worldContinent === "ALL" || n.cont === state.worldContinent);
+            const missingTop = activeNations
+                .filter(n => !ownKnowledge.has(n.hu))
+                .sort((a, b) => b.yr - a.yr)
+                .slice(0, 12);
+
+            const regionStats = CONTINENT_ORDER.map(cont => {
+                const list = WORLD_NATIONS.filter(n => n.cont === cont && n.yr >= 100);
+                const known = list.filter(n => ownKnowledge.has(n.hu));
+                const missingYrSum = list.filter(n => !ownKnowledge.has(n.hu)).reduce((s, n) => s + n.yr, 0);
+                return { cont, totalTop: list.length, knownTop: known.length, missingYrSum };
+            }).sort((a, b) => b.missingYrSum - a.missingYrSum);
+
+            const missingSet = new Map(activeNations.filter(n => !ownKnowledge.has(n.hu)).map(n => [n.hu, n.yr]));
+            const scoutSuggestions = [];
+            state.candidates.forEach(c => {
+                const jrScout = getBestJobRatingForKeys(c, ["scout"]);
+                if (jrScout !== null && jrScout <= 10) return;
+                const covered = [];
+                let gainScore = 0;
+                (c.knowledge || []).forEach(k => {
+                    const nat = resolveNationEntry(k);
+                    const yr = missingSet.get(nat.hu);
+                    if (yr) {
+                        covered.push({ hu: nat.hu, yr, pct: k.pct });
+                        gainScore += yr * (k.pct / 100);
+                    }
+                });
+                if (covered.length > 0) {
+                    covered.sort((a, b) => b.yr - a.yr);
+                    scoutSuggestions.push({
+                        staff: c,
+                        covered,
+                        gainScore: round2(gainScore),
+                        scoutScore: calcRoleScore(c, SCOUT_ROLES[1])
+                    });
+                }
+            });
+            scoutSuggestions.sort((a, b) => b.gainScore - a.gainScore || b.scoutScore - a.scoutScore);
+
+            const recEl = document.getElementById("world-recommendations");
+            recEl.innerHTML = `
+                <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+                    <div class="xl:col-span-5 space-y-2.5">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-400">🎯 Ajánlott hiányzó országok (Youth Rating alapján)</h3>
+                        <div class="flex flex-wrap gap-1.5">
+                            ${missingTop.length > 0
+                                ? missingTop.map(n => `<span class="text-xs px-2.5 py-1 rounded-lg bg-slate-900 border border-fm-border text-white">${escapeHtml(n.hu)} <strong class="font-mono text-emerald-400">${n.yr}</strong></span>`).join("")
+                                : `<span class="text-xs text-emerald-300">Minden kiemelt ország le van fedve ebben a régióban!</span>`}
+                        </div>
+                        <div class="pt-2 border-t border-fm-border/60">
+                            <div class="text-[11px] font-bold text-slate-400 mb-1.5">Régiós lefedettség (100+ Youth Rating országok):</div>
+                            <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-[11px]">
+                                ${regionStats.map(r => `
+                                    <div class="bg-slate-900/70 border border-fm-border rounded-lg px-2.5 py-1.5 flex justify-between">
+                                        <span class="text-slate-300 truncate">${escapeHtml(r.cont)}</span>
+                                        <strong class="font-mono ${r.knownTop === r.totalTop ? 'text-emerald-400' : 'text-amber-300'}">${r.knownTop}/${r.totalTop}</strong>
+                                    </div>
+                                `).join("")}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="xl:col-span-7 space-y-2.5">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-cyan-400">🧭 Ajánlott felderítők a hiányzó területekre (betöltött jelöltekből)</h3>
+                        ${scoutSuggestions.length > 0 ? `
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                                ${scoutSuggestions.slice(0, 4).map(sg => {
+                                    const c = sg.staff;
+                                    const isShort = state.shortlistIds.has(c.id);
+                                    return `
+                                        <div class="bg-slate-900/80 border border-fm-border rounded-xl p-3 space-y-2">
+                                            <div class="flex items-start justify-between gap-2">
+                                                <div class="min-w-0">
+                                                    <div class="text-xs font-bold text-white truncate">${escapeHtml(c.name)}</div>
+                                                    <div class="text-[11px] text-slate-400 truncate">${escapeHtml(c.club || "Szabad")} • Pont: <strong class="text-emerald-400 font-mono">${sg.scoutScore.toFixed(1)}</strong></div>
+                                                </div>
+                                                <span class="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-500/40 text-amber-300 font-mono text-[10px] font-bold shrink-0">+${sg.covered.length} új</span>
+                                            </div>
+                                            <div class="flex flex-wrap gap-1">
+                                                ${sg.covered.slice(0, 4).map(x => `<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-950 border border-slate-700 text-slate-200">${escapeHtml(x.hu)} <strong class="text-emerald-400">${x.pct}%</strong></span>`).join("")}
+                                            </div>
+                                            <div class="flex gap-1.5 pt-1">
+                                                <button onclick="openProfileModal('${c.id}', false)" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[10px] font-semibold text-white">Profil</button>
+                                                <button onclick="copyText('${escapeHtml(c.name)}', 'Név másolva')" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[10px] font-semibold text-slate-300">Másol</button>
+                                                <button onclick="toggleShortlist('${c.id}'); renderWorldKnowledgeTab();" class="px-2 py-1 rounded-lg text-[10px] font-semibold ${isShort ? 'bg-amber-500/20 text-amber-300' : 'bg-cyan-500/20 text-cyan-300'}">${isShort ? '★ Listán' : '+ Rövidlistára'}</button>
+                                            </div>
+                                        </div>
+                                    `;
+                                }).join("")}
+                            </div>
+                        ` : `<p class="text-xs text-slate-400 bg-slate-900/60 border border-fm-border rounded-xl p-4">Tölts be jelölteket (Hibrid UID vagy teljes export), és itt automatikusan megjelennek azok a felderítők, akik a hiányzó top Youth Rating-ű országokat ismerik.</p>`}
+                    </div>
+                </div>
+                ${unresolvedIds.size > 0 ? `
+                    <div class="text-[11px] font-mono bg-amber-500/10 border border-amber-500/30 text-amber-300 rounded-xl px-3 py-2">
+                        ⚠ Feloldatlan nemzet ID-k (${unresolvedIds.size} db): ${escapeHtml([...unresolvedIds].slice(0, 8).join(", "))} | Debug: ${escapeHtml(state.fmNationDebug || "nincs")}
+                    </div>
+                ` : ""}
+            `;
+
+            const contsToShow = state.worldContinent === "ALL" ? CONTINENT_ORDER : [state.worldContinent];
+            const container = document.getElementById("world-continents-container");
+
+            container.innerHTML = contsToShow.map(cont => {
+                const countries = WORLD_NATIONS
+                    .filter(n => n.cont === cont)
+                    .filter(n => {
+                        const isKnown = ownKnowledge.has(n.hu);
+                        if (statusFilter === "known" && !isKnown) return false;
+                        if (statusFilter === "missing" && isKnown) return false;
+                        if (search && !n.hu.toLowerCase().includes(search) && !n.en.toLowerCase().includes(search)) return false;
+                        return true;
+                    })
+                    .sort((a, b) => b.yr - a.yr);
+
+                if (countries.length === 0) return "";
+                const knownInCont = WORLD_NATIONS.filter(n => n.cont === cont && ownKnowledge.has(n.hu)).length;
+                const totalInCont = WORLD_NATIONS.filter(n => n.cont === cont).length;
+
+                return `
+                    <div class="bg-fm-panel border border-fm-border rounded-2xl p-4 shadow-xl space-y-3">
+                        <div class="flex items-center justify-between border-b border-fm-border pb-2">
+                            <h3 class="text-sm font-bold text-white">${escapeHtml(cont)}</h3>
+                            <span class="text-xs font-mono text-slate-400">Ismert: <strong class="text-emerald-400">${knownInCont}</strong> / ${totalInCont}</span>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2">
+                            ${countries.map(n => {
+                                const info = ownKnowledge.get(n.hu);
+                                const tier = getYouthTier(n.yr);
+                                const cardCls = info
+                                    ? "bg-emerald-950/35 border-emerald-500/40"
+                                    : "bg-slate-900/50 border-fm-border/70 opacity-85";
+                                return `
+                                    <div class="rounded-xl border p-2.5 flex flex-col justify-between gap-1.5 ${cardCls}">
+                                        <div class="flex items-center justify-between gap-1">
+                                            <span class="text-xs font-bold ${info ? 'text-white' : 'text-slate-300'} truncate">${escapeHtml(n.hu)}</span>
+                                            <span class="text-[10px] font-mono px-1.5 py-0.5 rounded border ${tier.cls} shrink-0">YR ${n.yr}</span>
+                                        </div>
+                                        ${info ? `
+                                            <div class="space-y-1">
+                                                <div class="flex items-center justify-between text-[11px]">
+                                                    <span class="text-emerald-400 font-semibold truncate">${escapeHtml(info.scouts[0].name)}${info.scouts.length > 1 ? ` +${info.scouts.length - 1}` : ""}</span>
+                                                    <span class="font-mono font-bold text-emerald-300">${info.maxPct}%</span>
+                                                </div>
+                                                <div class="h-1 bg-slate-800 rounded-full overflow-hidden">
+                                                    <div class="h-full bg-emerald-500" style="width:${info.maxPct}%"></div>
+                                                </div>
+                                            </div>
+                                        ` : `<div class="text-[11px] text-slate-500">Nem ismert</div>`}
+                                    </div>
+                                `;
+                            }).join("")}
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        // =====================================================================
+        // 9. TAB 6 & 7: COMPARE & SHORTLIST
+        // =====================================================================
+        function findStaffById(id) {
+            return state.candidates.find(s => s.id === id) || state.ownStaff.find(s => s.id === id);
+        }
+
+        function toggleCompare(id) {
+            if (state.compareIds.has(id)) state.compareIds.delete(id);
+            else state.compareIds.add(id);
+            updateHeaderCounts();
+            if (["leadership", "coaches", "scouts"].includes(state.activeTab)) renderRecruitView();
+            if (state.activeTab === "compare") renderCompareTab();
+        }
+
+        function clearCompare() {
+            state.compareIds.clear();
+            updateHeaderCounts();
+            if (["leadership", "coaches", "scouts"].includes(state.activeTab)) renderRecruitView();
+            if (state.activeTab === "own") renderOwnStaffTab();
+            if (state.activeTab === "compare") renderCompareTab();
+        }
+
+        function renderCompareTab() {
+            const list = [...state.compareIds].map(findStaffById).filter(Boolean);
+            const el = document.getElementById("compare-container");
+            if (list.length === 0) {
+                el.innerHTML = `<p class="text-sm text-slate-400 text-center py-10">Még nincs kiválasztott stábtag. Használd a <strong>⚖ Összehas.</strong> gombot a jelölteknél vagy a saját stábodnál!</p>`;
+                return;
+            }
+            el.innerHTML = `
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead class="border-b border-fm-border text-slate-400">
+                        <tr>
+                            <th class="py-2.5 px-3">Tulajdonság</th>
+                            ${list.map(s => `
+                                <th class="py-2.5 px-3 min-w-[160px]">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="text-sm font-bold text-white">${escapeHtml(s.name)}</span>
+                                        <button onclick="toggleCompare('${s.id}')" class="text-rose-400 hover:text-rose-300">✕</button>
+                                    </div>
+                                    <div class="text-[11px] font-normal text-slate-400">${escapeHtml(s.club || "Szabad")} • ${s.age} év</div>
+                                </th>
+                            `).join("")}
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-fm-border/40 font-mono">
+                        <tr class="bg-slate-900/50">
+                            <td class="py-2 px-3 font-sans font-bold text-cyan-300">DDM Átlag</td>
+                            ${list.map(s => `<td class="py-2 px-3 font-bold text-cyan-300">${calcDDM(s).toFixed(2)}</td>`).join("")}
+                        </tr>
+                        <tr class="bg-slate-900/50">
+                            <td class="py-2 px-3 font-sans text-slate-300">Személyiség</td>
+                            ${list.map(s => `<td class="py-2 px-3 font-sans text-slate-200">${escapeHtml(s.personality || "-")}</td>`).join("")}
+                        </tr>
+                        ${ATTR_DEFS.map(d => {
+                            const vals = list.map(s => s.attrs[d.key] || 0);
+                            const maxV = Math.max(...vals);
+                            return `
+                                <tr class="hover:bg-slate-800/40">
+                                    <td class="py-1.5 px-3 font-sans text-slate-400">${d.label}</td>
+                                    ${vals.map(v => `<td class="py-1.5 px-3 ${v === maxV && maxV > 0 ? 'text-emerald-400 font-bold' : 'text-slate-300'}">${v}</td>`).join("")}
+                                </tr>
+                            `;
+                        }).join("")}
+                    </tbody>
+                </table>
+            `;
+        }
+
+        function toggleShortlist(id) {
+            if (state.shortlistIds.has(id)) state.shortlistIds.delete(id);
+            else state.shortlistIds.add(id);
+            updateHeaderCounts();
+            if (["leadership", "coaches", "scouts"].includes(state.activeTab)) renderRecruitView();
+            if (state.activeTab === "shortlist") renderShortlistTab();
+        }
+
+        function clearShortlist() {
+            state.shortlistIds.clear();
+            updateHeaderCounts();
+            renderShortlistTab();
+        }
+
+        function renderShortlistTab() {
+            const list = [...state.shortlistIds].map(findStaffById).filter(Boolean);
+            const el = document.getElementById("shortlist-container");
+            if (list.length === 0) {
+                el.innerHTML = `<div class="col-span-full bg-fm-panel border border-fm-border rounded-2xl p-10 text-center text-sm text-slate-400">A rövidlistád jelenleg üres.</div>`;
+                return;
+            }
+            el.innerHTML = list.map(s => `
+                <div class="bg-fm-panel border border-fm-border rounded-2xl p-4 shadow-lg space-y-3">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <h4 class="text-sm font-bold text-white">${escapeHtml(s.name)}</h4>
+                            <p class="text-xs text-slate-400">${escapeHtml(s.job || "Stábtag")} • ${escapeHtml(s.club || "Szabad")} • ${s.age} év</p>
+                        </div>
+                        <button onclick="toggleShortlist('${s.id}')" class="text-rose-400 hover:text-rose-300 text-xs font-bold">✕</button>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button onclick="openProfileModal('${s.id}', false)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-white font-semibold">Profil</button>
+                        <button onclick="copyText('${escapeHtml(s.name)}', 'Név másolva')" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 text-xs font-semibold">📋 Név</button>
+                        ${s.uid ? `<button onclick="copyText('${escapeHtml(s.uid)}', 'UID másolva')" class="px-2.5 py-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 text-xs font-mono font-semibold">ID: ${escapeHtml(s.uid)}</button>` : ""}
+                        <button onclick="toggleCompare('${s.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-cyan-300 font-semibold">⚖ Összehas.</button>
+                    </div>
+                </div>
+            `).join("");
+        }
+
+        // =====================================================================
+        // 10. QUICK FOLDER LOADER (FILE SYSTEM ACCESS API + IFRAME FALLBACK)
+        // =====================================================================
+        const IDB_NAME = "fm27_staff_handles_v1";
+        function openHandleDB() {
+            return new Promise((resolve, reject) => {
+                const req = indexedDB.open(IDB_NAME, 1);
+                req.onupgradeneeded = () => req.result.createObjectStore("handles");
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+        }
+        async function saveDirHandle(key, handle) {
+            try {
+                const db = await openHandleDB();
+                const tx = db.transaction("handles", "readwrite");
+                tx.objectStore("handles").put(handle, key);
+            } catch {}
+        }
+        async function loadSavedDirHandles() {
+            try {
+                const db = await openHandleDB();
+                for (const key of ["games", "exports"]) {
+                    const handle = await new Promise(res => {
+                        const req = db.transaction("handles").objectStore("handles").get(key);
+                        req.onsuccess = () => res(req.result || null);
+                        req.onerror = () => res(null);
+                    });
+                    if (handle) {
+                        state.dirHandles[key] = handle;
+                        document.getElementById(`status-dir-${key}`).textContent = `Csatolva: ${handle.name}`;
+                        document.getElementById(`status-dir-${key}`).className = "text-[11px] font-mono text-emerald-400";
+                    }
+                }
+            } catch {}
+        }
+
+        function isInCrossOriginIframe() {
+            try { return window.self !== window.top; } catch { return true; }
+        }
+
+        function copyPath(path) {
+            copyText(path, "Útvonal vágólapra másolva! (Ctrl+V a mappaválasztóba)");
+        }
+
+        async function pickQuickFolder(key) {
+            const path = key === "games"
+                ? "C:\\Users\\takac\\Documents\\Sports Interactive\\Football Manager 27\\games"
+                : "C:\\Users\\takac\\Documents\\Sports Interactive\\Football Manager 27\\exports";
+            copyText(path);
+
+            if (!window.showDirectoryPicker || isInCrossOriginIframe()) {
+                document.getElementById(`fallback-dir-${key}`).click();
+                return;
+            }
+            try {
+                const handle = await window.showDirectoryPicker({ mode: "read" });
+                state.dirHandles[key] = handle;
+                await saveDirHandle(key, handle);
+                document.getElementById(`status-dir-${key}`).textContent = `Csatolva: ${handle.name}`;
+                document.getElementById(`status-dir-${key}`).className = "text-[11px] font-mono text-emerald-400";
+                showToast(`Mappa csatolva: ${handle.name}`, "success");
+                await loadLatestFromFolder(key);
+            } catch (err) {
+                if (err?.name === "AbortError") return;
+                document.getElementById(`fallback-dir-${key}`).click();
+            }
+        }
+
+        async function handleFallbackDir(event, key) {
+            const files = Array.from(event.target.files || []);
+            event.target.value = "";
+            const ext = key === "games" ? /\.fm$/i : /\.(html?|csv)$/i;
+            const matching = files.filter(f => ext.test(f.name)).sort((a, b) => b.lastModified - a.lastModified);
+            if (matching.length === 0) {
+                showToast(key === "games" ? "Nem található .fm fájl a mappában." : "Nem található .html/.csv fájl a mappában.", "error");
+                return;
+            }
+            const latest = matching[0];
+            document.getElementById(`status-dir-${key}`).textContent = `Betöltve: ${latest.name}`;
+            if (key === "games") handleFmFile(latest);
+            else handleAutoExportFile(latest);
+        }
+
+        async function loadLatestFromFolder(key) {
+            const handle = state.dirHandles[key];
+            if (!handle) {
+                await pickQuickFolder(key);
+                return;
+            }
+            try {
+                const perm = await handle.queryPermission({ mode: "read" });
+                if (perm !== "granted") {
+                    const req = await handle.requestPermission({ mode: "read" });
+                    if (req !== "granted") { showToast("Mappa olvasási engedély megtagadva.", "error"); return; }
+                }
+                const ext = key === "games" ? /\.fm$/i : /\.(html?|csv)$/i;
+                let latestFile = null;
+                for await (const entry of handle.values()) {
+                    if (entry.kind !== "file" || !ext.test(entry.name)) continue;
+                    const f = await entry.getFile();
+                    if (!latestFile || f.lastModified > latestFile.lastModified) latestFile = f;
+                }
+                if (!latestFile) {
+                    showToast(`Nincs megfelelő fájl a(z) ${handle.name} mappában.`, "error");
+                    return;
+                }
+                document.getElementById(`status-dir-${key}`).textContent = `Legutóbbi: ${latestFile.name}`;
+                if (key === "games") handleFmFile(latestFile);
+                else handleAutoExportFile(latestFile);
+            } catch (err) {
+                showToast("Mappa olvasási hiba: " + err.message, "error");
+            }
+        }
+
+        async function refreshBothQuickFolders() {
+            await loadLatestFromFolder("games");
+            if (state.dirHandles.exports) {
+                setTimeout(() => loadLatestFromFolder("exports"), 500);
+            }
+        }
+
+        // =====================================================================
+        // 11. DIRECT .FM READER & HYBRID UID MATCHING
+        // =====================================================================
+        function ensureFmWorker() {
+            if (fmWorker) return fmWorker;
+            if (location.protocol === "file:") {
+                const statusEl = document.getElementById("fm-reader-status");
+                statusEl.textContent = "file:/// blokkolva";
+                statusEl.className = "text-[11px] font-mono px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300";
+                showToast("A .fm olvasóhoz indítsd az oldalt az FM27_Indito.bat fájllal (localhost)!", "error");
+                return null;
+            }
+            const src = document.getElementById("fm-worker-source").textContent;
+            const url = URL.createObjectURL(new Blob([src], { type: "text/javascript" }));
+            try {
+                fmWorker = new Worker(url, { type: "module" });
+            } catch (err) {
+                showToast("Worker indítási hiba: " + err.message, "error");
+                return null;
+            }
+            fmWorker.onerror = () => {
+                const statusEl = document.getElementById("fm-reader-status");
+                statusEl.textContent = "Worker hiba";
+                statusEl.className = "text-[11px] font-mono px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300";
+                showToast("A háttérolvasó nem tudott elindulni. Indítsd az FM27_Indito.bat fájllal!", "error");
+            };
+            fmWorker.onmessage = ({ data }) => {
+                const statusEl = document.getElementById("fm-reader-status");
+                if (data.type === "status") {
+                    statusEl.textContent = data.text;
+                    statusEl.className = "text-[11px] font-mono px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300";
+                } else if (data.type === "ready") {
+                    statusEl.textContent = `fmsave ${data.version}`;
+                    statusEl.className = "text-[11px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300";
+                } else if (data.type === "result") {
+                    applyFmSaveResult(data.result);
+                } else if (data.type === "error") {
+                    statusEl.textContent = "Hiba";
+                    statusEl.className = "text-[11px] font-mono px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300";
+                    showToast("Mentés olvasási hiba: " + data.message, "error");
+                }
+            };
+            return fmWorker;
+        }
+
+        function handleFmFile(file) {
+            if (!file) return;
+            const w = ensureFmWorker();
+            if (!w) return;
+            document.getElementById("fm-save-info").textContent = `Feldolgozás: ${file.name}...`;
+            w.postMessage({ type: "open", file });
+        }
+
+        function applyFmSaveResult(res) {
+            state.clubName = res.clubName || "Saját klub";
+            state.fmNationDebug = res.nationDebug || "";
+            const own = [];
+            const idxMap = new Map();
+
+            (res.staff || []).forEach((s, idx) => {
+                const attrs = {};
+                ATTR_DEFS.forEach(d => { attrs[d.key] = Number(s.attrs?.[d.key]) || 0; });
+                const primaryId = String(s.uniqueId || s.saveUid || "");
+                const resolvedKnowledge = (s.knowledge || []).map(k => {
+                    const mappedEn = k.dbId != null ? FM_NATION_DB_ID_MAP[Number(k.dbId)] : null;
+                    return {
+                        ...k,
+                        nation: mappedEn || (k.dbId != null ? `DB #${k.dbId}` : k.nation)
+                    };
+                });
+                const record = {
+                    id: `fm_${primaryId || idx}`,
+                    uid: primaryId,
+                    name: s.name || "Ismeretlen",
+                    age: Number(s.age) || 40,
+                    personality: s.personality || "Ismeretlen",
+                    hiddenPersonality: s.hiddenPersonality || {},
+                    jobRatings: s.jobRatings || {},
+                    knowledge: resolvedKnowledge,
+                    club: s.club || "",
+                    job: s.job || "",
+                    wage: s.wage || "-",
+                    contractEnd: s.contractEnd || "-",
+                    team: s.team || "Felnőtt",
+                    attrs
+                };
+                if (s.isOwn) own.push(record);
+                if (s.uniqueId) idxMap.set(String(s.uniqueId), record);
+            });
+
+            state.ownStaff = own;
+            state.fmHiddenIndex = idxMap;
+
+            document.getElementById("fm-reader-status").textContent = `Kész (${res.game || "FM27"})`;
+            document.getElementById("fm-reader-status").className = "text-[11px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300";
+            document.getElementById("fm-save-info").textContent = `Betöltve: ${state.clubName} (${own.length} saját stábtag • ${res.nationCount || 0} nemzet tábla)`;
+            document.getElementById("fm-index-count").textContent = `Index: ${idxMap.size.toLocaleString()} fő`;
+
+            updateHeaderCounts();
+            if (state.activeTab === "own") renderOwnStaffTab();
+            else if (state.activeTab === "world") renderWorldKnowledgeTab();
+            showToast(`Mentés betöltve: ${state.clubName} (${own.length} saját stábtag)`, "success");
+        }
+
+        function handleAutoExportFile(file) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const text = e.target.result || "";
+                const rows = parseHtmlOrCsvRows(text);
+                if (rows.length >= 2 && rows[0].length <= 4 && state.fmHiddenIndex.size > 0) {
+                    applyHybridRows(rows, file.name);
+                } else {
+                    importClassicRows(rows, "candidates", file.name);
+                }
+            };
+            reader.readAsText(file, "UTF-8");
+        }
+
+        function handleHybridUidFile(file) {
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const rows = parseHtmlOrCsvRows(e.target.result || "");
+                applyHybridRows(rows, file.name);
+            };
+            reader.readAsText(file, "UTF-8");
+        }
+
+        function applyHybridUidPaste() {
+            const raw = document.getElementById("hybrid-uid-paste").value || "";
+            const ids = raw.split(/[\s,;]+/).map(x => x.trim()).filter(x => /^\d{3,}$/.test(x));
+            if (ids.length === 0) { showToast("Nem találtam érvényes Unique ID-kat.", "error"); return; }
+            applyHybridRows([["UID"], ...ids.map(id => [id])], "Beillesztett lista");
+        }
+
+        function applyHybridRows(rows, sourceName) {
+            if (state.fmHiddenIndex.size === 0) {
+                showToast("Először töltsd be a .fm mentésfájlt!", "error");
+                return;
+            }
+            const headers = rows[0].map(h => h.toLowerCase().trim());
+            let uidCol = headers.findIndex(h => h.includes("uid") || h.includes("unique") || h.includes("azonosító") || h === "id");
+            if (uidCol === -1) uidCol = 0;
+            const persCol = headers.findIndex(h => h.includes("személyiség") || h.includes("personality"));
+
+            const matched = [];
+            const seen = new Set();
+            for (let i = 1; i < rows.length; i++) {
+                const rawUid = (rows[i][uidCol] || "").trim();
+                if (!/^\d+$/.test(rawUid)) continue;
+                if (seen.has(rawUid)) continue;
+                const rec = state.fmHiddenIndex.get(rawUid);
+                if (!rec) continue;
+                seen.add(rawUid);
+                const copy = { ...rec };
+                if (persCol !== -1 && rows[i][persCol]) {
+                    copy.personality = rows[i][persCol].trim();
+                }
+                matched.push(copy);
+            }
+
+            state.candidates = matched;
+            updateHeaderCounts();
+            showToast(`Hibrid betöltés (${sourceName}): ${matched.length} jelölt feloldva a mentésből!`, "success");
+            if (["leadership", "coaches", "scouts"].includes(state.activeTab)) renderRecruitView();
+            else if (state.activeTab === "world") renderWorldKnowledgeTab();
+        }
+
+        // =====================================================================
+        // 12. CLASSIC CSV / HTML PARSER
+        // =====================================================================
+        function parseHtmlOrCsvRows(text) {
+            const trimmed = text.replace(/^\uFEFF/, "").trim();
+            if (trimmed.includes("<table") || trimmed.includes("<tr")) {
+                const doc = new DOMParser().parseFromString(trimmed, "text/html");
+                const trs = Array.from(doc.querySelectorAll("tr"));
+                return trs.map(tr => Array.from(tr.querySelectorAll("th, td")).map(c => c.textContent.trim())).filter(r => r.length > 0);
+            }
+            const lines = trimmed.split(/\r?\n/).filter(l => l.trim().length > 0);
+            if (lines.length === 0) return [];
+            const delim = (lines[0].match(/;/g) || []).length >= (lines[0].match(/,/g) || []).length ? ";" : ",";
+            return lines.map(line => {
+                const out = [];
+                let cur = "", inQ = false;
+                for (let i = 0; i < line.length; i++) {
+                    const ch = line[i];
+                    if (ch === '"') {
+                        if (inQ && line[i + 1] === '"') { cur += '"'; i++; }
+                        else inQ = !inQ;
+                    } else if (ch === delim && !inQ) { out.push(cur.trim()); cur = ""; }
+                    else cur += ch;
+                }
+                out.push(cur.trim());
+                return out;
+            });
+        }
+
+        function handleClassicFile(file, target) {
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const rows = parseHtmlOrCsvRows(e.target.result || "");
+                importClassicRows(rows, target, file.name);
+            };
+            reader.readAsText(file, "UTF-8");
+        }
+
+        function importClassicRows(rows, target, sourceName) {
+            if (rows.length < 2) { showToast("Üres vagy érvénytelen fájl.", "error"); return; }
+            const headers = rows[0].map(h => h.toLowerCase().replace(/\s+/g, " ").trim());
+            const findCol = (aliases) => headers.findIndex(h => aliases.some(a => h === a || h.includes(a)));
+
+            const nameCol = findCol(["személy", "név", "name"]);
+            const uidCol = findCol(["uid", "unique id", "egyedi azonosító"]);
+            const ageCol = findCol(["kor", "age"]);
+            const clubCol = findCol(["klub", "club"]);
+            const jobCol = findCol(["állás", "job", "szerepkör"]);
+            const persCol = findCol(["személyiség", "personality"]);
+            const wageCol = findCol(["fizetés", "wage"]);
+
+            const attrCols = {};
+            ATTR_DEFS.forEach(d => {
+                let idx = headers.findIndex(h => d.hu.some(a => h === a || h === `${a} (/20)`));
+                if (idx === -1) idx = headers.findIndex(h => d.hu.some(a => h.includes(a)) && !h.includes("raw"));
+                if (idx !== -1) attrCols[d.key] = idx;
+            });
+
+            const list = [];
+            for (let i = 1; i < rows.length; i++) {
+                const r = rows[i];
+                const name = nameCol !== -1 ? r[nameCol] : r[0];
+                if (!name) continue;
+                const attrs = {};
+                ATTR_DEFS.forEach(d => {
+                    const idx = attrCols[d.key];
+                    const raw = idx !== undefined ? (r[idx] || "") : "";
+                    if (raw.includes("-")) {
+                        const p = raw.split("-").map(Number);
+                        attrs[d.key] = (!isNaN(p[0]) && !isNaN(p[1])) ? round2((p[0] + p[1]) / 2) : 0;
+                    } else {
+                        const n = parseFloat(raw.replace(",", "."));
+                        attrs[d.key] = isNaN(n) ? 0 : n;
+                    }
+                });
+                const uid = uidCol !== -1 ? (r[uidCol] || "") : "";
+                list.push({
+                    id: `${target}_${uid || i}_${name.replace(/\W+/g, "")}`,
+                    uid,
+                    name,
+                    age: ageCol !== -1 ? (parseInt(r[ageCol], 10) || 40) : 40,
+                    club: clubCol !== -1 ? (r[clubCol] || "") : "",
+                    job: jobCol !== -1 ? (r[jobCol] || "") : "",
+                    personality: persCol !== -1 ? (r[persCol] || "Ismeretlen") : "Ismeretlen",
+                    wage: wageCol !== -1 ? (r[wageCol] || "-") : "-",
+                    team: "Felnőtt",
+                    jobRatings: {},
+                    knowledge: [],
+                    attrs
+                });
+            }
+
+            if (target === "own") state.ownStaff = list;
+            else state.candidates = list;
+
+            updateHeaderCounts();
+            showToast(`Betöltve (${sourceName}): ${list.length} fő`, "success");
+            if (target === "own") renderOwnStaffTab();
+            else renderRecruitView();
+        }
+
+        // =====================================================================
+        // 13. DEMO DATA
+        // =====================================================================
+        function loadDemoData(silent = false) {
+            state.clubName = "Budapesti Honvéd (Demó)";
+            state.ownStaff = [
+                { id: "own_1", uid: "10001", name: "Kovács Péter", age: 44, team: "Felnőtt", job: "Assistant Manager", club: state.clubName, personality: "Profi", wage: "€1,400/hét", jobRatings: { assistant_manager: 18, coach: 16, manager: 14 }, knowledge: [{ nation: "Hungary", pct: 100 }, { nation: "Austria", pct: 65 }], attrs: { attacking: 13, defending: 14, fitness: 10, goalkeeping: 4, possession: 14, set_pieces: 11, tactical: 15, technical: 14, working_with_youngsters: 13, determination: 15, authority: 14, motivating: 15, people_management: 16, tactical_knowledge: 16, adaptability: 12, physiotherapy: 2, sports_science: 3, judging_player_ability: 14, judging_player_potential: 14, judging_staff_ability: 11, analysing_data: 10, negotiating: 8 } },
+                { id: "own_2", uid: "10002", name: "Szabó Márton", age: 39, team: "Felnőtt", job: "Coach", club: state.clubName, personality: "Elszánt", wage: "€900/hét", jobRatings: { coach: 19, fitness_coach: 12 }, knowledge: [{ nation: "Hungary", pct: 100 }], attrs: { attacking: 16, defending: 11, fitness: 12, goalkeeping: 2, possession: 15, set_pieces: 12, tactical: 14, technical: 16, working_with_youngsters: 14, determination: 16, authority: 14, motivating: 15, people_management: 12, tactical_knowledge: 13, adaptability: 11, physiotherapy: 1, sports_science: 2, judging_player_ability: 11, judging_player_potential: 12, judging_staff_ability: 8, analysing_data: 9, negotiating: 6 } },
+                { id: "own_3", uid: "10003", name: "Tóth Gergely", age: 41, team: "Felnőtt", job: "Scout", club: state.clubName, personality: "Tökéletes profi", wage: "€800/hét", jobRatings: { scout: 19, director_of_football: 12 }, knowledge: [{ nation: "Hungary", pct: 100 }, { nation: "Croatia", pct: 85 }, { nation: "Serbia", pct: 75 }, { nation: "Germany", pct: 60 }], attrs: { attacking: 5, defending: 6, fitness: 4, goalkeeping: 1, possession: 5, set_pieces: 4, tactical: 8, technical: 6, working_with_youngsters: 10, determination: 15, authority: 11, motivating: 12, people_management: 11, tactical_knowledge: 14, adaptability: 16, physiotherapy: 1, sports_science: 1, judging_player_ability: 16, judging_player_potential: 17, judging_staff_ability: 12, analysing_data: 12, negotiating: 10 } },
+                { id: "own_4", uid: "10004", name: "Németh Balázs", age: 36, team: "U19", job: "Assistant Manager", club: state.clubName, personality: "Ambiciózus", wage: "€650/hét", jobRatings: { assistant_manager: 16, manager: 15, coach: 15 }, knowledge: [{ nation: "Hungary", pct: 100 }], attrs: { attacking: 12, defending: 12, fitness: 11, goalkeeping: 3, possession: 13, set_pieces: 10, tactical: 13, technical: 13, working_with_youngsters: 17, determination: 15, authority: 13, motivating: 15, people_management: 14, tactical_knowledge: 13, adaptability: 11, physiotherapy: 1, sports_science: 2, judging_player_ability: 12, judging_player_potential: 14, judging_staff_ability: 9, analysing_data: 8, negotiating: 7 } }
+            ];
+
+            state.candidates = [
+                { id: "cand_1", uid: "20001", name: "Carlos Méndez", age: 47, team: "Felnőtt", job: "Scout", club: "", personality: "Tökéletes profi", wage: "-", jobRatings: { scout: 20, director_of_football: 14 }, knowledge: [{ nation: "Brazil", pct: 100 }, { nation: "Argentina", pct: 95 }, { nation: "Colombia", pct: 80 }, { nation: "Spain", pct: 90 }], attrs: { attacking: 4, defending: 5, fitness: 3, goalkeeping: 1, possession: 4, set_pieces: 3, tactical: 10, technical: 5, working_with_youngsters: 12, determination: 16, authority: 12, motivating: 13, people_management: 12, tactical_knowledge: 15, adaptability: 18, physiotherapy: 1, sports_science: 1, judging_player_ability: 18, judging_player_potential: 19, judging_staff_ability: 13, analysing_data: 14, negotiating: 11 } },
+                { id: "cand_2", uid: "20002", name: "Jürgen Weber", age: 51, team: "Felnőtt", job: "Technical Director", club: "Sturm Graz", personality: "Kőkemény profi", wage: "€2,200/hét", jobRatings: { technical_director: 20, director_of_football: 17, assistant_manager: 12 }, knowledge: [{ nation: "Germany", pct: 100 }, { nation: "Austria", pct: 95 }, { nation: "France", pct: 70 }], attrs: { attacking: 10, defending: 11, fitness: 9, goalkeeping: 4, possession: 10, set_pieces: 8, tactical: 13, technical: 11, working_with_youngsters: 14, determination: 17, authority: 16, motivating: 15, people_management: 16, tactical_knowledge: 16, adaptability: 15, physiotherapy: 2, sports_science: 3, judging_player_ability: 16, judging_player_potential: 16, judging_staff_ability: 19, analysing_data: 13, negotiating: 18 } },
+                { id: "cand_3", uid: "20003", name: "Matteo Conti", age: 43, team: "Felnőtt", job: "Coach", club: "", personality: "Elszánt", wage: "-", jobRatings: { coach: 20, assistant_manager: 16 }, knowledge: [{ nation: "Italy", pct: 100 }, { nation: "France", pct: 60 }], attrs: { attacking: 18, defending: 15, fitness: 11, goalkeeping: 2, possession: 17, set_pieces: 14, tactical: 18, technical: 17, working_with_youngsters: 15, determination: 17, authority: 16, motivating: 17, people_management: 15, tactical_knowledge: 17, adaptability: 14, physiotherapy: 1, sports_science: 2, judging_player_ability: 14, judging_player_potential: 14, judging_staff_ability: 11, analysing_data: 11, negotiating: 7 } },
+                { id: "cand_4", uid: "20004", name: "Amadou Diallo", age: 40, team: "Felnőtt", job: "Scout", club: "FC Metz", personality: "Ambiciózus", wage: "€1,100/hét", jobRatings: { scout: 19 }, knowledge: [{ nation: "France", pct: 100 }, { nation: "Senegal", pct: 100 }, { nation: "Nigeria", pct: 85 }, { nation: "Ivory Coast", pct: 90 }, { nation: "Morocco", pct: 75 }], attrs: { attacking: 5, defending: 5, fitness: 4, goalkeeping: 1, possession: 5, set_pieces: 3, tactical: 8, technical: 6, working_with_youngsters: 14, determination: 15, authority: 11, motivating: 12, people_management: 11, tactical_knowledge: 13, adaptability: 17, physiotherapy: 1, sports_science: 1, judging_player_ability: 16, judging_player_potential: 18, judging_staff_ability: 10, analysing_data: 11, negotiating: 9 } },
+                { id: "cand_5", uid: "20005", name: "Dr. Elena Novak", age: 38, team: "Felnőtt", job: "Head Physio", club: "", personality: "Profi", wage: "-", jobRatings: { physio: 20, sports_scientist: 15 }, knowledge: [{ nation: "Czech Republic", pct: 100 }], attrs: { attacking: 1, defending: 1, fitness: 12, goalkeeping: 1, possession: 1, set_pieces: 1, tactical: 1, technical: 1, working_with_youngsters: 10, determination: 16, authority: 14, motivating: 15, people_management: 15, tactical_knowledge: 3, adaptability: 13, physiotherapy: 19, sports_science: 16, judging_player_ability: 4, judging_player_potential: 4, judging_staff_ability: 8, analysing_data: 10, negotiating: 6 } }
+            ];
+
+            updateHeaderCounts();
+            if (!silent) showToast("Demó adatbázis betöltve!", "success");
+            switchTab(state.activeTab);
+        }
+
+        function clearAllData() {
+            state.ownStaff = [];
+            state.candidates = [];
+            state.fmHiddenIndex.clear();
+            state.compareIds.clear();
+            state.shortlistIds.clear();
+            updateHeaderCounts();
+            showToast("Minden adat törölve.", "info");
+            switchTab(state.activeTab);
+        }
+
+        // =====================================================================
+        // 14. UTILS & INIT
+        // =====================================================================
+        function copyText(text, toastMsg) {
+            const ta = document.createElement("textarea");
+            ta.value = text;
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.focus();
+            ta.select();
+            try { document.execCommand("copy"); } catch {}
+            document.body.removeChild(ta);
+            if (toastMsg) showToast(toastMsg, "success");
+        }
+
+        function showToast(msg, type = "info") {
+            const cont = document.getElementById("toast-container");
+            const cls = type === "success" ? "bg-emerald-950/95 border-emerald-500/50 text-emerald-200"
+                : type === "error" ? "bg-rose-950/95 border-rose-500/50 text-rose-200"
+                : "bg-slate-900/95 border-cyan-500/40 text-cyan-200";
+            const el = document.createElement("div");
+            el.className = `toast-anim pointer-events-auto px-4 py-2.5 rounded-xl border shadow-xl text-xs font-semibold ${cls}`;
+            el.textContent = msg;
+            cont.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = "0";
+                el.style.transition = "opacity 0.2s";
+                setTimeout(() => el.remove(), 220);
+            }, 2800);
+        }
+
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") closeProfileModal();
+        });
+
+        window.addEventListener("DOMContentLoaded", () => {
+            if (location.protocol === "file:") {
+                document.getElementById("file-protocol-warning")?.classList.remove("hidden");
+            }
+            loadSavedDirHandles();
+            loadDemoData(true);
+            switchTab("own");
+        });
+    </script>
+</body>
+</html>
