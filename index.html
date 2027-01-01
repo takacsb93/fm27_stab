@@ -2410,38 +2410,23 @@ def read_fm_staff(file_bytes):
         }
 
         // =====================================================================
-        // 12. .FM SAVE LOADER (PYODIDE WORKER + DIRECT PYPI WHEEL + ZSTD SHIM)
+        // 12. .FM SAVE LOADER (PYODIDE WORKER + ZSTANDARD SHIM + FMSAVE)
         // =====================================================================
         let fmWorker = null;
         function getFmWorker() {
             if (fmWorker) return fmWorker;
             const pyCode = document.getElementById("fm-python-reader").textContent;
-            const unzipPy = [
-                "import io, site, zipfile, importlib",
-                "with zipfile.ZipFile(io.BytesIO(bytes(_fmsave_whl_bytes))) as zf:",
-                "    zf.extractall(site.getsitepackages()[0])",
-                "importlib.invalidate_caches()"
-            ].join("\n");
             const workerJs = `
                 importScripts("https://cdn.jsdelivr.net/pyodide/v0.27.2/full/pyodide.js");
                 let pyodideReady = null;
                 async function initPy() {
                     if (!pyodideReady) {
-                        self.postMessage({ type: "status", msg: "Pyodide Python motor letöltése (első alkalommal ~10 mp)..." });
+                        self.postMessage({ type: "status", msg: "Pyodide Python motor letöltése (első alkalommal ~15 mp)..." });
                         const pyodide = await loadPyodide();
-                        self.postMessage({ type: "status", msg: "zstandard betöltése..." });
-                        await pyodide.loadPackage(["zstandard"]);
-                        self.postMessage({ type: "status", msg: "fmsave letöltése közvetlenül a PyPI-ról..." });
-                        const metaResp = await fetch("https://pypi.org/pypi/fmsave/json");
-                        if (!metaResp.ok) throw new Error("PyPI elérés sikertelen: " + metaResp.status);
-                        const meta = await metaResp.json();
-                        const whl = (meta.urls || []).find(u => u.packagetype === "bdist_wheel" && u.filename.endsWith(".whl"));
-                        if (!whl) throw new Error("Nem található fmsave .whl csomag a PyPI-n.");
-                        const whlResp = await fetch(whl.url);
-                        if (!whlResp.ok) throw new Error("fmsave letöltés sikertelen: " + whlResp.status);
-                        pyodide.globals.set("_fmsave_whl_bytes", new Uint8Array(await whlResp.arrayBuffer()));
-                        pyodide.runPython(${JSON.stringify(unzipPy)});
-                        pyodide.globals.delete("_fmsave_whl_bytes");
+                        self.postMessage({ type: "status", msg: "zstandard és fmsave csomagok betöltése..." });
+                        await pyodide.loadPackage(["micropip", "zstandard"]);
+                        const micropip = pyodide.pyimport("micropip");
+                        await micropip.install("fmsave", false);
                         pyodide.runPython(${JSON.stringify(pyCode)});
                         pyodideReady = pyodide;
                     }
@@ -2512,11 +2497,7 @@ def read_fm_staff(file_bytes):
         function renderClubOptions() {
             const q = (document.getElementById("fm-club-filter")?.value || "").toLowerCase().trim();
             const sel = document.getElementById("fm-club-select");
-            let filtered = q ? state.fmClubs.filter(c => c.name.toLowerCase().includes(q)) : state.fmClubs.slice(0, 300);
-            if (!q && state.fmSelectedClubId !== null && !filtered.some(c => String(c.id) === String(state.fmSelectedClubId))) {
-                const selectedObj = state.fmClubs.find(c => String(c.id) === String(state.fmSelectedClubId));
-                if (selectedObj) filtered = [selectedObj, ...filtered];
-            }
+            const filtered = q ? state.fmClubs.filter(c => c.name.toLowerCase().includes(q)) : state.fmClubs.slice(0, 300);
             sel.innerHTML = filtered.map(c => `<option value="${c.id}" ${String(c.id) === String(state.fmSelectedClubId) ? "selected" : ""}>${escapeHtml(c.name)}</option>`).join("");
         }
 
@@ -2526,11 +2507,9 @@ def read_fm_staff(file_bytes):
             const clubObj = state.fmClubs.find(c => c.id === cid);
             state.clubName = clubObj ? clubObj.name : `Klub #${cid}`;
             state.ownStaff = state.fmAllStaff.filter(s => s.clubId === cid);
-            const hasOnlyDemoCands = state.candidates.length > 0 && state.candidates.every(c => String(c.id).startsWith("c_"));
-            if (state.candidates.length === 0 || hasOnlyDemoCands) {
+            if (state.candidates.length === 0) {
                 state.candidates = state.fmAllStaff.filter(s => s.clubId !== cid).slice(0, 1500);
             }
-            renderClubOptions();
             updateHeaderBadges();
             renderOwnStaffTab();
             showToast(`Saját klub beállítva: ${state.clubName} (${state.ownStaff.length} stábtag)`, "success");
