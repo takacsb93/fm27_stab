@@ -2425,8 +2425,7 @@ def read_fm_staff(file_bytes):
                         const pyodide = await loadPyodide();
                         self.postMessage({ type: "status", msg: "zstandard és fmsave csomagok betöltése..." });
                         await pyodide.loadPackage(["micropip", "zstandard"]);
-                        const micropip = pyodide.pyimport("micropip");
-                        await micropip.install("fmsave", false);
+                        await pyodide.runPythonAsync("import micropip\\nawait micropip.install('fmsave', deps=False)");
                         pyodide.runPython(${JSON.stringify(pyCode)});
                         pyodideReady = pyodide;
                     }
@@ -2497,7 +2496,11 @@ def read_fm_staff(file_bytes):
         function renderClubOptions() {
             const q = (document.getElementById("fm-club-filter")?.value || "").toLowerCase().trim();
             const sel = document.getElementById("fm-club-select");
-            const filtered = q ? state.fmClubs.filter(c => c.name.toLowerCase().includes(q)) : state.fmClubs.slice(0, 300);
+            let filtered = q ? state.fmClubs.filter(c => c.name.toLowerCase().includes(q)) : state.fmClubs.slice(0, 300);
+            if (!q && state.fmSelectedClubId !== null && !filtered.some(c => String(c.id) === String(state.fmSelectedClubId))) {
+                const selectedObj = state.fmClubs.find(c => String(c.id) === String(state.fmSelectedClubId));
+                if (selectedObj) filtered = [selectedObj, ...filtered];
+            }
             sel.innerHTML = filtered.map(c => `<option value="${c.id}" ${String(c.id) === String(state.fmSelectedClubId) ? "selected" : ""}>${escapeHtml(c.name)}</option>`).join("");
         }
 
@@ -2507,9 +2510,11 @@ def read_fm_staff(file_bytes):
             const clubObj = state.fmClubs.find(c => c.id === cid);
             state.clubName = clubObj ? clubObj.name : `Klub #${cid}`;
             state.ownStaff = state.fmAllStaff.filter(s => s.clubId === cid);
-            if (state.candidates.length === 0) {
+            const hasOnlyDemoCands = state.candidates.length > 0 && state.candidates.every(c => String(c.id).startsWith("c_"));
+            if (state.candidates.length === 0 || hasOnlyDemoCands) {
                 state.candidates = state.fmAllStaff.filter(s => s.clubId !== cid).slice(0, 1500);
             }
+            renderClubOptions();
             updateHeaderBadges();
             renderOwnStaffTab();
             showToast(`Saját klub beállítva: ${state.clubName} (${state.ownStaff.length} stábtag)`, "success");
