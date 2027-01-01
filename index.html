@@ -413,7 +413,66 @@
 
     <!-- ======================== PYTHON .FM READER CODE ======================== -->
     <script type="text/plain" id="fm-python-reader">
+import io
+import os
+import sys
 import json
+import types
+import zstandard
+
+# Shim backports.zstd -> Pyodide's built-in zstandard so fmsave works without native wheel
+def _install_zstd_shim():
+    if "backports.zstd" in sys.modules:
+        return
+    if "backports" not in sys.modules:
+        bp = types.ModuleType("backports")
+        bp.__path__ = []
+        sys.modules["backports"] = bp
+    mod = types.ModuleType("backports.zstd")
+    mod.ZstdError = zstandard.ZstdError
+
+    def _decompress(data, zstd_dict=None, options=None):
+        dctx = zstandard.ZstdDecompressor(dict_data=zstd_dict) if zstd_dict else zstandard.ZstdDecompressor()
+        try:
+            return dctx.decompress(data)
+        except Exception:
+            with dctx.stream_reader(io.BytesIO(data)) as reader:
+                return reader.read()
+
+    def _compress(data, level=None, options=None, zstd_dict=None):
+        kwargs = {}
+        if level is not None:
+            kwargs["level"] = level
+        if zstd_dict is not None:
+            kwargs["dict_data"] = zstd_dict
+        cctx = zstandard.ZstdCompressor(**kwargs)
+        return cctx.compress(data)
+
+    class _ShimDecompressor:
+        def __init__(self, zstd_dict=None, options=None):
+            self._dctx = zstandard.ZstdDecompressor(dict_data=zstd_dict) if zstd_dict else zstandard.ZstdDecompressor()
+            self._obj = self._dctx.decompressobj()
+            self.eof = False
+            self.needs_input = True
+            self.unused_data = b""
+
+        def decompress(self, data, max_length=-1):
+            try:
+                out = self._obj.decompress(data)
+            except Exception:
+                out = _decompress(data)
+            self.eof = True
+            self.needs_input = False
+            return out
+
+    mod.decompress = _decompress
+    mod.compress = _compress
+    mod.ZstdDecompressor = _ShimDecompressor
+    mod.open = zstandard.open
+    sys.modules["backports.zstd"] = mod
+    setattr(sys.modules["backports"], "zstd", mod)
+
+_install_zstd_shim()
 import fmsave
 
 def _safe_int(v, default=0):
@@ -424,6 +483,13 @@ def _safe_int(v, default=0):
     except Exception:
         return default
 
+def _first_not_none(obj, *names):
+    for n in names:
+        v = getattr(obj, n, None)
+        if v is not None:
+            return v
+    return None
+
 def _extract_knowledge(row, rec, nation_db_map):
     sk_obj = getattr(row, "scouting_knowledge", None)
     by_nid = {}
@@ -431,6 +497,8 @@ def _extract_knowledge(row, rec, nation_db_map):
         for entry in sk_obj:
             nid = getattr(entry, "nation_id", None)
             raw = getattr(entry, "raw_knowledge", None)
+            if raw is None:
+                raw = getattr(entry, "knowledge", None)
             if nid is None or raw is None:
                 continue
             pct = max(1, min(100, int(round(float(raw)))))
@@ -442,7 +510,7 @@ def _extract_knowledge(row, rec, nation_db_map):
             if not isinstance(entry, dict):
                 continue
             nid = entry.get("nation_id")
-            raw = entry.get("raw_knowledge")
+            raw = entry.get("raw_knowledge", entry.get("knowledge"))
             if nid is None or raw is None:
                 continue
             pct = max(1, min(100, int(round(float(raw)))))
@@ -468,106 +536,137 @@ def _extract_knowledge(row, rec, nation_db_map):
     return items
 
 def read_fm_staff(file_bytes):
-    save = fmsave.open_save(bytes(file_bytes))
-    nation_db_map = {}
+    tmp_path = "/tmp/fm_save_upload.fm"
+    with open(tmp_path, "wb") as f:
+        f.write(bytes(file_bytes))
     try:
-        for n in save.nations():
-            nid = getattr(n, "nation_id", None)
-            dbid = getattr(n, "database_id", None)
-            if nid is not None and dbid is not None:
-                nation_db_map[int(nid)] = int(dbid)
-    except Exception:
-        pass
+        opener = getattr(fmsave, "open", None) or getattr(fmsave, "open_save", None)
+        with opener(tmp_path) as save:
+            nation_db_map = {}
+            try:
+                for n in save.nations():
+                    nid = getattr(n, "nation_id", None)
+                    dbid = getattr(n, "database_id", None)
+                    if nid is not None and dbid is not None:
+                        nation_db_map[int(nid)] = int(dbid)
+            except Exception:
+                pass
 
-    clubs = {}
-    club_list = []
-    try:
-        for c in save.clubs():
-            cid = getattr(c, "club_id", None)
-            if cid is None:
-                cid = getattr(c, "id", None)
-            cname = getattr(c, "name", None) or getattr(c, "short_name", None) or f"Club #{cid}"
-            if cid is not None:
-                clubs[int(cid)] = str(cname)
-                club_list.append({"id": int(cid), "name": str(cname)})
-    except Exception:
-        pass
+            managed_club_id = None
+            try:
+                mc = save.managed_clubs()
+                if mc and len(mc) > 0:
+                    mcid = _first_not_none(mc[0], "club_uid", "uid", "club_id", "id")
+                    if mcid is not None:
+                        managed_club_id = int(mcid)
+            except Exception:
+                pass
 
-    staff_out = []
-    attr_keys = [
-        "attacking", "defending", "fitness", "goalkeeping", "possession", "set_pieces",
-        "tactical", "technical", "working_with_youngsters",
-        "determination", "authority", "motivating", "people_management", "tactical_knowledge", "adaptability",
-        "physiotherapy", "sports_science",
-        "judging_player_ability", "judging_player_potential", "judging_staff_ability", "analysing_data", "negotiating"
-    ]
-    jr_keys = [
-        "manager", "assistant_manager", "coach", "fitness_coach", "goalkeeping_coach", "set_piece_coach",
-        "head_of_youth_development", "director_of_football", "technical_director", "loan_manager",
-        "scout", "chief_data_analyst", "physio", "sports_scientist"
-    ]
+            clubs = {}
+            club_list = []
+            try:
+                for c in save.clubs():
+                    cid = _first_not_none(c, "uid", "club_uid", "club_id", "id")
+                    cname = getattr(c, "name", None) or getattr(c, "short_name", None) or f"Club #{cid}"
+                    if cid is not None:
+                        cid_i = int(cid)
+                        clubs[cid_i] = str(cname)
+                        club_list.append({"id": cid_i, "name": str(cname)})
+            except Exception:
+                pass
 
-    for row in save.staff():
-        rec = row.__dict__ if hasattr(row, "__dict__") else {}
-        uid = getattr(row, "uid", None)
-        if uid is None:
-            uid = getattr(row, "person_id", None)
-        if uid is None:
-            uid = getattr(row, "id", None)
-        name = getattr(row, "name", None) or getattr(row, "full_name", None)
-        if not name:
-            fn = getattr(row, "first_name", "") or ""
-            ln = getattr(row, "last_name", "") or ""
-            name = (f"{fn} {ln}").strip() or f"Staff #{uid}"
+            staff_out = []
+            attr_keys = [
+                "attacking", "defending", "fitness", "goalkeeping", "possession", "set_pieces",
+                "tactical", "technical", "working_with_youngsters",
+                "determination", "authority", "motivating", "people_management", "tactical_knowledge", "adaptability",
+                "physiotherapy", "sports_science",
+                "judging_player_ability", "judging_player_potential", "judging_staff_ability", "analysing_data", "negotiating"
+            ]
+            jr_keys = [
+                "manager", "assistant_manager", "coach", "fitness_coach", "goalkeeping_coach", "set_piece_coach",
+                "head_of_youth_development", "director_of_football", "technical_director", "loan_manager",
+                "scout", "chief_data_analyst", "physio", "sports_scientist"
+            ]
 
-        cid = getattr(row, "club_id", None)
-        club_name = clubs.get(int(cid), "") if cid is not None and int(cid) in clubs else ""
-        job = str(getattr(row, "job", None) or getattr(row, "role", None) or "")
-        team_raw = str(getattr(row, "team_type", None) or getattr(row, "team", None) or "")
-        age = _safe_int(getattr(row, "age", 0))
-        wage = str(getattr(row, "wage", "") or "")
-        pers = str(getattr(row, "personality", "") or "")
+            for row in save.staff():
+                rec = row.__dict__ if hasattr(row, "__dict__") else {}
+                uid = _first_not_none(row, "unique_id", "uid", "person_id", "id")
+                name = getattr(row, "name", None) or getattr(row, "full_name", None)
+                if not name:
+                    fn = getattr(row, "first_name", "") or ""
+                    ln = getattr(row, "last_name", "") or ""
+                    name = (f"{fn} {ln}").strip() or f"Staff #{uid}"
 
-        attrs = {}
-        attr_src = getattr(row, "attributes", None)
-        for k in attr_keys:
-            val = getattr(attr_src, k, None) if attr_src is not None else None
-            if val is None:
-                val = getattr(row, k, None)
-            if val is None and k == "authority":
-                val = getattr(attr_src, "level_of_discipline", None) if attr_src is not None else getattr(row, "level_of_discipline", None)
-            attrs[k] = _safe_int(val, 0)
+                cid = _first_not_none(row, "club_uid", "club_id")
+                club_name = ""
+                if cid is not None:
+                    cid_i = int(cid)
+                    club_name = clubs.get(cid_i, str(getattr(row, "club", "") or getattr(row, "club_name", "") or ""))
+                else:
+                    cid_i = None
+                    club_name = str(getattr(row, "club", "") or getattr(row, "club_name", "") or "")
 
-        job_ratings = {}
-        jr_src = getattr(row, "job_ratings", None) or getattr(row, "role_ratings", None)
-        for k in jr_keys:
-            val = getattr(jr_src, k, None) if jr_src is not None else getattr(row, f"rating_{k}", None)
-            if val is not None:
-                iv = _safe_int(val, 0)
-                if iv > 0:
-                    job_ratings[k] = iv
+                contract = getattr(row, "contract", None)
+                job_val = _first_not_none(row, "job", "role", "job_title")
+                if job_val is None and contract is not None:
+                    job_val = _first_not_none(contract, "job", "role")
+                job = str(job_val or "")
+                team_raw = str(_first_not_none(row, "team_type", "team") or "")
+                age = _safe_int(getattr(row, "age", 0))
+                wage_val = getattr(row, "wage", None)
+                if wage_val is None and contract is not None:
+                    wage_val = getattr(contract, "wage", None)
+                wage = str(wage_val or "")
+                pers = str(getattr(row, "personality", "") or "")
 
-        knowledge = _extract_knowledge(row, rec, nation_db_map)
-        staff_out.append({
-            "uid": str(uid) if uid is not None else "",
-            "name": str(name),
-            "age": age,
-            "clubId": int(cid) if cid is not None else None,
-            "club": club_name,
-            "job": job,
-            "teamRaw": team_raw,
-            "personality": pers,
-            "wage": wage,
-            "attrs": attrs,
-            "jobRatings": job_ratings,
-            "knowledge": knowledge
-        })
+                attrs = {}
+                attr_src = getattr(row, "attributes", None)
+                for k in attr_keys:
+                    val = getattr(attr_src, k, None) if attr_src is not None else None
+                    if val is None:
+                        val = getattr(row, k, None)
+                    if val is None and k == "authority":
+                        val = getattr(attr_src, "level_of_discipline", None) if attr_src is not None else getattr(row, "level_of_discipline", None)
+                    attrs[k] = _safe_int(val, 0)
 
-    return json.dumps({
-        "clubs": sorted(club_list, key=lambda x: x["name"]),
-        "staff": staff_out,
-        "nationCount": len(nation_db_map)
-    })
+                job_ratings = {}
+                jr_src = getattr(row, "job_ratings", None) or getattr(row, "role_ratings", None)
+                for k in jr_keys:
+                    val = getattr(jr_src, k, None) if jr_src is not None else getattr(row, f"rating_{k}", None)
+                    if val is not None:
+                        iv = _safe_int(val, 0)
+                        if iv > 0:
+                            job_ratings[k] = iv
+
+                knowledge = _extract_knowledge(row, rec, nation_db_map)
+                staff_out.append({
+                    "uid": str(uid) if uid is not None else "",
+                    "name": str(name),
+                    "age": age,
+                    "clubId": cid_i,
+                    "club": club_name,
+                    "job": job,
+                    "teamRaw": team_raw,
+                    "personality": pers,
+                    "wage": wage,
+                    "attrs": attrs,
+                    "jobRatings": job_ratings,
+                    "knowledge": knowledge
+                })
+
+            return json.dumps({
+                "clubs": sorted(club_list, key=lambda x: x["name"]),
+                "managedClubId": managed_club_id,
+                "staff": staff_out,
+                "nationCount": len(nation_db_map)
+            })
+    finally:
+        try:
+            if os.path.exists(tmp_path):
+                os.remove(tmp_path)
+        except Exception:
+            pass
     </script>
 
     <script>
@@ -2311,7 +2410,7 @@ def read_fm_staff(file_bytes):
         }
 
         // =====================================================================
-        // 12. .FM SAVE LOADER (PYODIDE WORKER + FMSAVE)
+        // 12. .FM SAVE LOADER (PYODIDE WORKER + ZSTANDARD SHIM + FMSAVE)
         // =====================================================================
         let fmWorker = null;
         function getFmWorker() {
@@ -2324,10 +2423,10 @@ def read_fm_staff(file_bytes):
                     if (!pyodideReady) {
                         self.postMessage({ type: "status", msg: "Pyodide Python motor letöltése (első alkalommal ~15 mp)..." });
                         const pyodide = await loadPyodide();
-                        self.postMessage({ type: "status", msg: "fmsave csomag telepítése..." });
-                        await pyodide.loadPackage("micropip");
+                        self.postMessage({ type: "status", msg: "zstandard és fmsave csomagok betöltése..." });
+                        await pyodide.loadPackage(["micropip", "zstandard"]);
                         const micropip = pyodide.pyimport("micropip");
-                        await micropip.install("fmsave");
+                        await micropip.install("fmsave", false);
                         pyodide.runPython(${JSON.stringify(pyCode)});
                         pyodideReady = pyodide;
                     }
@@ -2374,10 +2473,13 @@ def read_fm_staff(file_bytes):
                             document.getElementById("fm-club-picker-box").classList.remove("hidden");
                             document.getElementById("btn-use-fm-cands").classList.remove("hidden");
                             renderClubOptions();
-                            // Auto-select Ferencváros if present, else first club with staff
-                            const fradi = state.fmClubs.find(c => c.name.toLowerCase().includes("ferencv"));
-                            if (fradi) applySelectedFmClub(String(fradi.id));
-                            else if (state.fmClubs.length > 0) applySelectedFmClub(String(state.fmClubs[0].id));
+                            if (res.managedClubId !== null && res.managedClubId !== undefined) {
+                                applySelectedFmClub(String(res.managedClubId));
+                            } else {
+                                const fradi = state.fmClubs.find(c => c.name.toLowerCase().includes("ferencv"));
+                                if (fradi) applySelectedFmClub(String(fradi.id));
+                                else if (state.fmClubs.length > 0) applySelectedFmClub(String(state.fmClubs[0].id));
+                            }
                             showToast(`.fm mentés betöltve (${state.fmAllStaff.length} stábtag)!`, "success");
                             resolve();
                         } else if (e.data.type === "error") {
