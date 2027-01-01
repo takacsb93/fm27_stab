@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#080c14">
     <meta name="application-name" content="FM27 Stáb Elemző">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2310b981'/%3E%3Cpath d='M16 36h8v14h-8zM28 24h8v26h-8zM40 14h8v36h-8z' fill='%23080c14'/%3E%3C/svg%3E">
-    <title>FM27 Stáb Elemző & Összehasonlító (v6.3)</title>
+    <title>FM27 Stáb Elemző & Összehasonlító (v6.4)</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -69,7 +69,7 @@
                 <div>
                     <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white flex items-center gap-2">
                         FM27 Stáb Elemző
-                        <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">v6.3</span>
+                        <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">v6.4</span>
                     </h1>
                     <p class="text-[11px] text-slate-400 hidden xl:block" id="header-club-meta">Saját stáb • Jelöltek • 9 kategóriás csillagmotor • Világismeret</p>
                 </div>
@@ -350,41 +350,47 @@
                 </div>
             </div>
 
-            <!-- Manual Upload + Club Selector -->
+            <!-- Manual Upload + Hybrid UID Loader -->
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                <!-- .fm Save Loader -->
+                <!-- .fm Save Loader + Hybrid UID -->
                 <div class="lg:col-span-6 bg-fm-panel border border-fm-border rounded-2xl p-4 shadow-xl space-y-3">
-                    <h3 class="text-sm font-bold text-white">Kézi .fm mentés betöltése</h3>
-                    <p class="text-xs text-slate-400">Helyben, a böngésződben olvassa ki a teljes saját stábot, az összes stábtag országismeretét és a nemzetek adatbázisát (`fmsave` + Pyodide).</p>
+                    <div class="flex items-center justify-between gap-2">
+                        <h3 class="text-sm font-bold text-white">A) Közvetlen .fm mentés olvasó (Pyodide 3.14 + fmsave)</h3>
+                        <span id="fm-reader-status" class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">Készen áll</span>
+                    </div>
+                    <p class="text-xs text-slate-400">Helyben, a böngésződben olvassa ki a saját irányított klubod teljes stábját (Felnőtt/Tartalék/U19), a 22 tulajdonságot, a 14 szerepkör-ismeretet, a személyiségeket és minden stábtag országismeretét. A többi stábtag rejtett indexben marad.</p>
                     <label class="block border-2 border-dashed border-slate-700 hover:border-emerald-500/60 bg-slate-900/50 rounded-xl p-5 text-center cursor-pointer transition-all">
-                        <span class="text-xs font-semibold text-white block">Kattints vagy húzz ide egy .fm fájlt</span>
-                        <span class="text-[11px] text-slate-400 mt-1 block">A fájl nem hagyja el a gépedet</span>
+                        <span class="text-xs font-semibold text-white block">Kattints vagy húzz ide egy .fm mentést</span>
+                        <span class="text-[11px] text-slate-400 mt-1 block" id="fm-save-info">Nincs betöltött .fm mentés (első indításkor ~6-10 mp a Python motor betöltése)</span>
                         <input type="file" id="fm-file-input" accept=".fm" class="hidden" onchange="if(this.files[0]) loadFmSaveFile(this.files[0]); this.value='';">
                     </label>
                     <div id="fm-progress-box" class="hidden bg-slate-900 border border-emerald-500/30 rounded-xl p-3 text-xs text-emerald-300 font-mono"></div>
 
-                    <!-- Club Selector (populated after .fm load) -->
-                    <div id="fm-club-picker-box" class="hidden space-y-1.5 pt-2 border-t border-fm-border">
-                        <label class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Saját klub kiválasztása a mentésből:</label>
+                    <!-- Hybrid UID loader -->
+                    <div class="pt-3 border-t border-fm-border space-y-2">
+                        <div class="flex items-center justify-between">
+                            <h4 class="text-xs font-bold text-cyan-400 uppercase tracking-wider">Hibrid Jelöltbetöltő (Unique ID lista → .fm index)</h4>
+                            <span id="fm-index-count" class="text-[11px] font-mono text-slate-400">Index: 0 fő</span>
+                        </div>
+                        <p class="text-[11px] text-slate-400">Tölts fel egy 1 oszlopos <code>Unique ID</code> HTML/CSV exportot a játék Staff Search képernyőjéről — a program csak ezeket a jelölteket oldja fel a <code>.fm</code> mentésből.</p>
                         <div class="flex gap-2">
-                            <input type="text" id="fm-club-filter" oninput="renderClubOptions()" placeholder="Klub keresése (pl. Ferencváros)..." class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white flex-1">
-                            <select id="fm-club-select" onchange="applySelectedFmClub(this.value)" class="bg-slate-900 border border-emerald-500/40 rounded-lg px-2.5 py-1.5 text-xs text-emerald-300 font-semibold flex-1"></select>
+                            <textarea id="hybrid-uid-paste" rows="2" placeholder="Vagy illessz be ide Unique ID-kat soronként / vesszővel..." class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-white placeholder-slate-500"></textarea>
+                            <button onclick="applyHybridUidPaste()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold shrink-0">Betölt</button>
                         </div>
                     </div>
                 </div>
 
                 <!-- HTML / CSV Candidates Loader -->
                 <div class="lg:col-span-6 bg-fm-panel border border-fm-border rounded-2xl p-4 shadow-xl space-y-3">
-                    <h3 class="text-sm font-bold text-white">Jelöltek betöltése (.html / .csv export)</h3>
-                    <p class="text-xs text-slate-400">Automatikusan felismeri a teljes FM HTML/CSV stábexportot és a rövid Hibrid UID-listát is (utóbbi a betöltött <code>.fm</code> mentésből húzza be a teljes adatokat).</p>
+                    <h3 class="text-sm font-bold text-white">B) Jelöltek betöltése (.html / .csv export)</h3>
+                    <p class="text-xs text-slate-400">Automatikusan felismeri a rövid Hibrid <code>Unique ID</code> exportot (ha már betöltötted a <code>.fm</code> mentést) és a hagyományos teljes FM HTML/CSV stábexportot is.</p>
                     <label class="block border-2 border-dashed border-slate-700 hover:border-cyan-500/60 bg-slate-900/50 rounded-xl p-5 text-center cursor-pointer transition-all">
                         <span class="text-xs font-semibold text-white block">Kattints vagy húzz ide egy .html vagy .csv exportot</span>
                         <span class="text-[11px] text-slate-400 mt-1 block">Magyar és angol fejléceket is felismer</span>
                         <input type="file" id="export-file-input" accept=".html,.htm,.csv,.txt" class="hidden" onchange="if(this.files[0]) loadExportFile(this.files[0]); this.value='';">
                     </label>
-                    <div class="flex flex-wrap items-center gap-2 pt-1">
+                    <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-fm-border">
                         <button onclick="loadDemoData(false)" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold">Mintaadat betöltése</button>
-                        <button onclick="useAllFmStaffAsCandidates()" id="btn-use-fm-cands" class="hidden px-3.5 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 text-xs font-semibold">Összes .fm stáb betöltése jelöltként</button>
                     </div>
                 </div>
             </div>
@@ -411,84 +417,111 @@
     <!-- ======================== TOAST CONTAINER ======================== -->
     <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
-    <!-- ======================== PYTHON .FM READER CODE ======================== -->
-    <script type="text/plain" id="fm-python-reader">
-import io
-import os
-import sys
-import json
-import types
-import zstandard
+    <!-- ======================== PYODIDE 3.14 WEB WORKER SOURCE (PROVEN v6.2 ENGINE) ======================== -->
+    <script id="fm-worker-source" type="text/plain">
+let pyodide = null;
+let readyPromise = null;
 
-# Shim backports.zstd -> Pyodide's built-in zstandard so fmsave works without native wheel
-def _install_zstd_shim():
-    if "backports.zstd" in sys.modules:
-        return
-    if "backports" not in sys.modules:
-        bp = types.ModuleType("backports")
-        bp.__path__ = []
-        sys.modules["backports"] = bp
-    mod = types.ModuleType("backports.zstd")
-    mod.ZstdError = zstandard.ZstdError
+const READER_PY = `
+import dataclasses, gc, math, fmsave
+from fmsave import export
 
-    def _decompress(data, zstd_dict=None, options=None):
-        dctx = zstandard.ZstdDecompressor(dict_data=zstd_dict) if zstd_dict else zstandard.ZstdDecompressor()
-        try:
-            return dctx.decompress(data)
-        except Exception:
-            with dctx.stream_reader(io.BytesIO(data)) as reader:
-                return reader.read()
+NATIVE_20 = frozenset({"adaptability", "authority", "working_with_youngsters"})
+BOARD_JOBS = frozenset({
+    "owner", "chairperson", "chairman", "president", "director",
+    "managing_director", "board_member", "chief_executive"
+})
 
-    def _compress(data, level=None, options=None, zstd_dict=None):
-        kwargs = {}
-        if level is not None:
-            kwargs["level"] = level
-        if zstd_dict is not None:
-            kwargs["dict_data"] = zstd_dict
-        cctx = zstandard.ZstdCompressor(**kwargs)
-        return cctx.compress(data)
-
-    class _ShimDecompressor:
-        def __init__(self, zstd_dict=None, options=None):
-            self._dctx = zstandard.ZstdDecompressor(dict_data=zstd_dict) if zstd_dict else zstandard.ZstdDecompressor()
-            self._obj = self._dctx.decompressobj()
-            self.eof = False
-            self.needs_input = True
-            self.unused_data = b""
-
-        def decompress(self, data, max_length=-1):
-            try:
-                out = self._obj.decompress(data)
-            except Exception:
-                out = _decompress(data)
-            self.eof = True
-            self.needs_input = False
-            return out
-
-    mod.decompress = _decompress
-    mod.compress = _compress
-    mod.ZstdDecompressor = _ShimDecompressor
-    mod.open = zstandard.open
-    sys.modules["backports.zstd"] = mod
-    setattr(sys.modules["backports"], "zstd", mod)
-
-_install_zstd_shim()
-import fmsave
-
-def _safe_int(v, default=0):
+def _conv_attr(key, raw):
+    if raw is None:
+        return 0
     try:
-        if v is None:
-            return default
-        return int(round(float(v)))
+        val = float(raw)
+        if math.isnan(val):
+            return 0
+        if key in NATIVE_20:
+            return round(max(0.0, min(20.0, val)), 1)
+        return round(max(0.0, min(20.0, val / 5.0)), 1)
     except Exception:
-        return default
+        return 0
 
-def _first_not_none(obj, *names):
-    for n in names:
-        v = getattr(obj, n, None)
-        if v is not None:
-            return v
-    return None
+def _job_label(job):
+    if not job:
+        return ""
+    s = str(job).strip()
+    if s.lower() == "unknown":
+        return ""
+    return s.replace("_", " ").title()
+
+def _is_board_job(job):
+    if not job:
+        return False
+    return str(job).strip().lower().replace(" ", "_") in BOARD_JOBS
+
+def _derive_personality(p_dict, det):
+    prof = p_dict.get("professionalism") or 10
+    amb = p_dict.get("ambition") or 10
+    loy = p_dict.get("loyalty") or 10
+    pres = p_dict.get("pressure") or 10
+    sport = p_dict.get("sportsmanship") or 10
+    temp = p_dict.get("temperament") or 10
+    det_v = det or 10
+    if prof >= 18 and amb >= 14 and det_v >= 14 and pres >= 14 and sport >= 12 and temp >= 12:
+        return "Tökéletes profi"
+    if prof >= 18 and temp >= 10:
+        return "Kőkemény profi"
+    if prof >= 15 and amb >= 15:
+        return "Nagyon profi"
+    if prof >= 15:
+        return "Profi"
+    if det_v >= 18 and amb >= 12:
+        return "Rendkívül elszánt"
+    if det_v >= 15:
+        return "Elszánt"
+    if amb >= 16 and loy <= 9:
+        return "Nagyon ambiciózus"
+    if amb >= 15:
+        return "Ambiciózus"
+    if loy >= 17:
+        return "Nagyon hűséges"
+    if sport >= 16:
+        return "Sportszerű"
+    if pres >= 16:
+        return "Nyugodt"
+    return "Kiegyensúlyozott"
+
+def _extract_personality(row, rec, det):
+    p_obj = getattr(row, "personality", None)
+    p_dict = {}
+    if p_obj is not None:
+        for k in ("adaptability", "ambition", "controversy", "loyalty", "pressure", "professionalism", "sportsmanship", "temperament"):
+            v = getattr(p_obj, k, None)
+            if v is not None:
+                p_dict[k] = int(v)
+    elif isinstance(rec.get("personality"), dict):
+        for k, v in rec["personality"].items():
+            if v is not None:
+                try: p_dict[k] = int(v)
+                except Exception: pass
+    if not p_dict:
+        return "Ismeretlen", {}
+    return _derive_personality(p_dict, det), p_dict
+
+def _extract_job_ratings(row, rec):
+    jr_obj = getattr(row, "job_ratings", None)
+    out = {}
+    if jr_obj is not None:
+        for f in dataclasses.fields(jr_obj):
+            v = getattr(jr_obj, f.name, None)
+            if v is not None:
+                try: out[f.name] = int(v)
+                except Exception: pass
+    elif isinstance(rec.get("job_ratings"), dict):
+        for k, v in rec["job_ratings"].items():
+            if v is not None:
+                try: out[k] = int(v)
+                except Exception: pass
+    return out
 
 def _extract_knowledge(row, rec, nation_db_map):
     sk_obj = getattr(row, "scouting_knowledge", None)
@@ -497,28 +530,28 @@ def _extract_knowledge(row, rec, nation_db_map):
         for entry in sk_obj:
             nid = getattr(entry, "nation_id", None)
             raw = getattr(entry, "raw_knowledge", None)
-            if raw is None:
-                raw = getattr(entry, "knowledge", None)
             if nid is None or raw is None:
                 continue
             pct = max(1, min(100, int(round(float(raw)))))
             nid_i = int(nid)
+            db_id = nation_db_map.get(nid_i)
             if nid_i not in by_nid or pct > by_nid[nid_i]["pct"]:
-                by_nid[nid_i] = {"nationId": nid_i, "dbId": nation_db_map.get(nid_i), "nation": f"Nation #{nid_i}", "pct": pct}
+                by_nid[nid_i] = {"nationId": nid_i, "dbId": db_id, "nation": f"Nation #{nid_i}", "pct": pct}
     elif isinstance(rec.get("scouting_knowledge"), list):
         for entry in rec["scouting_knowledge"]:
             if not isinstance(entry, dict):
                 continue
             nid = entry.get("nation_id")
-            raw = entry.get("raw_knowledge", entry.get("knowledge"))
+            raw = entry.get("raw_knowledge")
             if nid is None or raw is None:
                 continue
             pct = max(1, min(100, int(round(float(raw)))))
             nid_i = int(nid)
+            db_id = nation_db_map.get(nid_i)
             if nid_i not in by_nid or pct > by_nid[nid_i]["pct"]:
-                by_nid[nid_i] = {"nationId": nid_i, "dbId": nation_db_map.get(nid_i), "nation": f"Nation #{nid_i}", "pct": pct}
+                by_nid[nid_i] = {"nationId": nid_i, "dbId": db_id, "nation": f"Nation #{nid_i}", "pct": pct}
 
-    # Include staff member's own nationality / second nationality (100% home knowledge) for ALL staff
+    # Include own nationality (100% home knowledge) for ALL staff (coaches, leaders, medical, scouts)
     for nkey in ("nation_id", "nationality_id", "second_nation_id", "second_nationality_id"):
         nid_val = getattr(row, nkey, None)
         if nid_val is None and isinstance(rec, dict):
@@ -535,138 +568,223 @@ def _extract_knowledge(row, rec, nation_db_map):
     items.sort(key=lambda x: -x["pct"])
     return items
 
-def read_fm_staff(file_bytes):
-    tmp_path = "/tmp/fm_save_upload.fm"
-    with open(tmp_path, "wb") as f:
-        f.write(bytes(file_bytes))
-    try:
-        opener = getattr(fmsave, "open", None) or getattr(fmsave, "open_save", None)
-        with opener(tmp_path) as save:
-            nation_db_map = {}
-            try:
-                for n in save.nations():
-                    nid = getattr(n, "nation_id", None)
-                    dbid = getattr(n, "database_id", None)
-                    if nid is not None and dbid is not None:
-                        nation_db_map[int(nid)] = int(dbid)
-            except Exception:
-                pass
-
-            managed_club_id = None
-            try:
-                mc = save.managed_clubs()
-                if mc and len(mc) > 0:
-                    mcid = _first_not_none(mc[0], "club_uid", "uid", "club_id", "id")
-                    if mcid is not None:
-                        managed_club_id = int(mcid)
-            except Exception:
-                pass
-
-            clubs = {}
-            club_list = []
-            try:
-                for c in save.clubs():
-                    cid = _first_not_none(c, "uid", "club_uid", "club_id", "id")
-                    cname = getattr(c, "name", None) or getattr(c, "short_name", None) or f"Club #{cid}"
-                    if cid is not None:
-                        cid_i = int(cid)
-                        clubs[cid_i] = str(cname)
-                        club_list.append({"id": cid_i, "name": str(cname)})
-            except Exception:
-                pass
-
-            staff_out = []
-            attr_keys = [
-                "attacking", "defending", "fitness", "goalkeeping", "possession", "set_pieces",
-                "tactical", "technical", "working_with_youngsters",
-                "determination", "authority", "motivating", "people_management", "tactical_knowledge", "adaptability",
-                "physiotherapy", "sports_science",
-                "judging_player_ability", "judging_player_potential", "judging_staff_ability", "analysing_data", "negotiating"
-            ]
-            jr_keys = [
-                "manager", "assistant_manager", "coach", "fitness_coach", "goalkeeping_coach", "set_piece_coach",
-                "head_of_youth_development", "director_of_football", "technical_director", "loan_manager",
-                "scout", "chief_data_analyst", "physio", "sports_scientist"
-            ]
-
-            for row in save.staff():
-                rec = row.__dict__ if hasattr(row, "__dict__") else {}
-                uid = _first_not_none(row, "unique_id", "uid", "person_id", "id")
-                name = getattr(row, "name", None) or getattr(row, "full_name", None)
-                if not name:
-                    fn = getattr(row, "first_name", "") or ""
-                    ln = getattr(row, "last_name", "") or ""
-                    name = (f"{fn} {ln}").strip() or f"Staff #{uid}"
-
-                cid = _first_not_none(row, "club_uid", "club_id")
-                club_name = ""
-                if cid is not None:
-                    cid_i = int(cid)
-                    club_name = clubs.get(cid_i, str(getattr(row, "club", "") or getattr(row, "club_name", "") or ""))
-                else:
-                    cid_i = None
-                    club_name = str(getattr(row, "club", "") or getattr(row, "club_name", "") or "")
-
-                contract = getattr(row, "contract", None)
-                job_val = _first_not_none(row, "job", "role", "job_title")
-                if job_val is None and contract is not None:
-                    job_val = _first_not_none(contract, "job", "role")
-                job = str(job_val or "")
-                team_raw = str(_first_not_none(row, "team_type", "team") or "")
-                age = _safe_int(getattr(row, "age", 0))
-                wage_val = getattr(row, "wage", None)
-                if wage_val is None and contract is not None:
-                    wage_val = getattr(contract, "wage", None)
-                wage = str(wage_val or "")
-                pers = str(getattr(row, "personality", "") or "")
-
-                attrs = {}
-                attr_src = getattr(row, "attributes", None)
-                for k in attr_keys:
-                    val = getattr(attr_src, k, None) if attr_src is not None else None
-                    if val is None:
-                        val = getattr(row, k, None)
-                    if val is None and k == "authority":
-                        val = getattr(attr_src, "level_of_discipline", None) if attr_src is not None else getattr(row, "level_of_discipline", None)
-                    attrs[k] = _safe_int(val, 0)
-
-                job_ratings = {}
-                jr_src = getattr(row, "job_ratings", None) or getattr(row, "role_ratings", None)
-                for k in jr_keys:
-                    val = getattr(jr_src, k, None) if jr_src is not None else getattr(row, f"rating_{k}", None)
-                    if val is not None:
-                        iv = _safe_int(val, 0)
-                        if iv > 0:
-                            job_ratings[k] = iv
-
-                knowledge = _extract_knowledge(row, rec, nation_db_map)
-                staff_out.append({
-                    "uid": str(uid) if uid is not None else "",
-                    "name": str(name),
-                    "age": age,
-                    "clubId": cid_i,
-                    "club": club_name,
-                    "job": job,
-                    "teamRaw": team_raw,
-                    "personality": pers,
-                    "wage": wage,
-                    "attrs": attrs,
-                    "jobRatings": job_ratings,
-                    "knowledge": knowledge
-                })
-
-            return json.dumps({
-                "clubs": sorted(club_list, key=lambda x: x["name"]),
-                "managedClubId": managed_club_id,
-                "staff": staff_out,
-                "nationCount": len(nation_db_map)
-            })
-    finally:
+def read_fm_staff(path):
+    gc.collect()
+    with fmsave.open(path) as save:
+        info = save.info
+        clock = info.game_date
         try:
-            if os.path.exists(tmp_path):
-                os.remove(tmp_path)
+            managed = save.managed_clubs()
+        except Exception:
+            managed = ()
+        club = managed[0] if managed else None
+        club_uid = club.club_uid if club is not None else None
+        club_name = club.club_name if club is not None else ""
+
+        nation_db_map = {}
+        try:
+            nations_fn = getattr(save, "nations", None)
+            if callable(nations_fn):
+                for n in nations_fn():
+                    nid = getattr(n, "nation_id", None)
+                    db_id = getattr(n, "database_id", None)
+                    if nid is not None and db_id is not None:
+                        nation_db_map[int(nid)] = int(db_id)
         except Exception:
             pass
+
+        discover = getattr(save, "staff_candidates", None)
+        use_candidates = callable(discover)
+        table = discover() if use_candidates else save.staff()
+
+        attr_keys = tuple(f.name for f in dataclasses.fields(fmsave.StaffAttributes))
+        out = []
+
+        if use_candidates:
+            for row in table:
+                if getattr(row, "is_human_manager", False):
+                    continue
+                rec = export.record_to_dict(row, json_ready=True)
+                appts = rec.get("appointments") or []
+                raw_jobs = [str(a.get("job") or "").strip().lower() for a in appts if a.get("job") and str(a.get("job")).lower() != "unknown"]
+                if raw_jobs and all(_is_board_job(j) for j in raw_jobs):
+                    continue
+
+                raw_attrs = rec.get("attributes") or {}
+                attrs = {k: _conv_attr(k, raw_attrs.get(k)) for k in attr_keys}
+                if "people_management" in attrs:
+                    attrs["man_management"] = attrs["people_management"]
+                if "analysing_data" in attrs:
+                    attrs["analyzing_data"] = attrs["analysing_data"]
+
+                is_own = False
+                own_team = "Felnőtt"
+                own_job = ""
+                wage = ""
+                contract_end = ""
+                clubs = []
+                jobs = []
+                for a in appts:
+                    if _is_board_job(a.get("job")):
+                        continue
+                    c_name = a.get("club_name") or a.get("nation_name") or ""
+                    j_name = _job_label(a.get("job"))
+                    if c_name: clubs.append(c_name)
+                    if j_name: jobs.append(j_name)
+                    if club_uid is not None and a.get("club_uid") == club_uid:
+                        is_own = True
+                        own_job = j_name or own_job
+                        t_name = str(a.get("team_name") or "").lower()
+                        t_slot = a.get("team_slot")
+                        if "u19" in t_name or "u18" in t_name or "u21" in t_name or "youth" in t_name or "ifi" in t_name or t_slot == 2:
+                            own_team = "U19"
+                        elif "res" in t_name or "ii" in t_name or "b team" in t_name or "tartalék" in t_name or t_slot == 1:
+                            own_team = "Tartalék"
+                    if a.get("wage") is not None and not wage:
+                        wage = f"€{int(a['wage']):,}/hét"
+                    if a.get("contract_end") and not contract_end:
+                        contract_end = str(a["contract_end"])[:4]
+
+                unique_id = getattr(row, "unique_id", None)
+                if unique_id is None:
+                    unique_id = rec.get("unique_id")
+                save_uid = rec.get("uid")
+
+                pers_label, hidden_pers = _extract_personality(row, rec, attrs.get("determination", 10))
+                job_ratings = _extract_job_ratings(row, rec)
+                knowledge = _extract_knowledge(row, rec, nation_db_map)
+
+                out.append({
+                    "uniqueId": str(unique_id) if unique_id is not None else "",
+                    "saveUid": str(save_uid) if save_uid is not None else "",
+                    "name": rec.get("name") or "Ismeretlen",
+                    "age": int(rec["age"]) if rec.get("age") is not None else 40,
+                    "club": ", ".join(dict.fromkeys(clubs)),
+                    "job": own_job if is_own else ", ".join(dict.fromkeys(jobs)),
+                    "wage": wage or "-",
+                    "contractEnd": contract_end or "-",
+                    "isOwn": is_own,
+                    "team": own_team,
+                    "personality": pers_label,
+                    "hiddenPersonality": hidden_pers,
+                    "jobRatings": job_ratings,
+                    "knowledge": knowledge,
+                    "attrs": attrs
+                })
+        else:
+            grouped = {}
+            for row in table:
+                if getattr(row, "is_human_manager", False):
+                    continue
+                active_terms = (
+                    row.has_contract
+                    and clock is not None
+                    and row.contract_start is not None
+                    and row.contract_start <= clock
+                    and (row.contract_end is None or clock <= row.contract_end)
+                )
+                explicit_role = (not row.has_contract and row.team_id is not None and info.game == "FM27")
+                if not (active_terms or explicit_role):
+                    continue
+                rec = export.record_to_dict(row, json_ready=True)
+                if _is_board_job(rec.get("job")):
+                    continue
+                unique_id = getattr(row, "unique_id", None)
+                if unique_id is None:
+                    unique_id = rec.get("unique_id")
+                save_uid = rec.get("uid")
+                key_id = str(unique_id if unique_id is not None else save_uid)
+                entry = grouped.get(key_id)
+                if entry is None:
+                    raw_attrs = rec.get("attributes") or {}
+                    attrs = {k: _conv_attr(k, raw_attrs.get(k)) for k in attr_keys}
+                    if "people_management" in attrs:
+                        attrs["man_management"] = attrs["people_management"]
+                    if "analysing_data" in attrs:
+                        attrs["analyzing_data"] = attrs["analysing_data"]
+                    pers_label, hidden_pers = _extract_personality(row, rec, attrs.get("determination", 10))
+                    job_ratings = _extract_job_ratings(row, rec)
+                    knowledge = _extract_knowledge(row, rec, nation_db_map)
+                    entry = {
+                        "uniqueId": str(unique_id) if unique_id is not None else "",
+                        "saveUid": str(save_uid) if save_uid is not None else "",
+                        "name": rec.get("name") or "Ismeretlen",
+                        "age": int(rec["age"]) if rec.get("age") is not None else 40,
+                        "club": rec.get("club_name") or "",
+                        "job": _job_label(rec.get("job")),
+                        "wage": f"€{int(rec['wage']):,}/hét" if rec.get("wage") is not None else "-",
+                        "contractEnd": str(rec["contract_end"])[:4] if rec.get("contract_end") else "-",
+                        "isOwn": False,
+                        "team": "Felnőtt",
+                        "personality": pers_label,
+                        "hiddenPersonality": hidden_pers,
+                        "jobRatings": job_ratings,
+                        "knowledge": knowledge,
+                        "attrs": attrs
+                    }
+                    grouped[key_id] = entry
+                if club_uid is not None and rec.get("club_uid") == club_uid:
+                    entry["isOwn"] = True
+                    entry["job"] = _job_label(rec.get("job")) or entry["job"]
+                    t_slot = rec.get("team_slot")
+                    if t_slot == 2: entry["team"] = "U19"
+                    elif t_slot == 1: entry["team"] = "Tartalék"
+            out = list(grouped.values())
+
+        return {
+            "clubName": club_name or "",
+            "game": info.game,
+            "build": info.build,
+            "fmsaveVersion": fmsave.__version__,
+            "nationCount": len(nation_db_map),
+            "staff": out
+        }
+`;
+
+async function boot() {
+    postMessage({ type: "status", text: "Pyodide 314.0.7 betöltése..." });
+    const pyodideUrl = "https://cdn.jsdelivr.net/pyodide/v314.0.7/full/";
+    const { loadPyodide } = await import(pyodideUrl + "pyodide.mjs");
+    pyodide = await loadPyodide({ indexURL: pyodideUrl });
+    const ops = pyodide.FS.filesystems.WORKERFS.stream_ops;
+    const origRead = ops.read;
+    ops.read = function (...args) {
+        try { return origRead.apply(this, args); }
+        catch (err) {
+            if (err instanceof pyodide.FS.ErrnoError) throw err;
+            throw new pyodide.FS.ErrnoError(29);
+        }
+    };
+    postMessage({ type: "status", text: "fmsave telepítése (PyPI)..." });
+    await pyodide.loadPackage("micropip");
+    await pyodide.pyimport("micropip").install("fmsave");
+    pyodide.FS.writeFile("/home/pyodide/fm_staff_reader.py", READER_PY);
+    const ver = pyodide.pyimport("fmsave").__version__;
+    postMessage({ type: "ready", version: ver });
+    return ver;
+}
+
+onmessage = async ({ data }) => {
+    try {
+        if (data.type === "open") {
+            if (!readyPromise) readyPromise = boot();
+            await readyPromise;
+            postMessage({ type: "status", text: "Mentés olvasása (" + data.file.name + ")..." });
+            try { pyodide.FS.unmount("/save"); } catch {}
+            pyodide.FS.mkdirTree("/save");
+            pyodide.FS.mount(pyodide.FS.filesystems.WORKERFS, { files: [data.file] }, "/save");
+            const mod = pyodide.pyimport("fm_staff_reader");
+            const proxy = mod.read_fm_staff("/save/" + data.file.name);
+            const result = proxy.toJs({ dict_converter: Object.fromEntries });
+            proxy.destroy();
+            try { pyodide.FS.unmount("/save"); } catch {}
+            postMessage({ type: "result", result });
+        }
+    } catch (err) {
+        try { pyodide?.FS?.unmount("/save"); } catch {}
+        postMessage({ type: "error", message: err?.message || String(err) });
+    }
+};
     </script>
 
     <script>
@@ -918,9 +1036,9 @@ def read_fm_staff(file_bytes):
             753: ["Andorra", "Andorra", "Európa", 56],
             792: ["San Marino", "San Marino", "Európa", 52],
             209876: ["Koszovó", "Kosovo", "Európa", 81],
+            217945: ["Koszovó", "Kosovo", "Európa", 81],
             209875: ["Gibraltár", "Gibraltar", "Európa", 55],
-            121: ["Kirgizisztán", "Kyrgyzstan", "Ázsia", 65],
-            139: ["Tádzsikisztán", "Tajikistan", "Ázsia", 65],
+            214394: ["Gibraltár", "Gibraltar", "Európa", 55],
             142: ["Türkmenisztán", "Turkmenistan", "Ázsia", 64],
             1662: ["Palesztina", "Palestine", "Ázsia", 65],
             146: ["Jemen", "Yemen", "Ázsia", 62],
@@ -980,9 +1098,7 @@ def read_fm_staff(file_bytes):
             ownTeamFilter: "ALL",
             ownStaff: [],
             candidates: [],
-            fmAllStaff: [],
-            fmClubs: [],
-            fmSelectedClubId: null,
+            fmHiddenIndex: new Map(),
             recruitMode: "leadership",
             selectedRoleId: "assistant_manager",
             selectedCoachCatId: "att_tech",
@@ -1498,7 +1614,7 @@ def read_fm_staff(file_bytes):
 
             const listEl = document.getElementById("recruit-cand-list");
             if (scored.length === 0) {
-                listEl.innerHTML = `<div class="p-8 text-center text-xs text-slate-400">Nincs találat a jelenlegi szűrőkkel. Próbáld kikapcsolni a <strong>Szerepkör &gt; 10</strong> szűrőt vagy tölts be jelölteket az Adatbetöltés fülön.</div>`;
+                listEl.innerHTML = `<div class="p-8 text-center text-xs text-slate-400">Nincs találat a jelenlegi szűrőkkel. Töltsd be a jelölteket tartalmazó <strong>.html / .csv</strong> exportot az Adatbetöltés fülön, vagy próbáld kikapcsolni a <strong>Szerepkör &gt; 10</strong> szűrőt.</div>`;
             } else {
                 listEl.innerHTML = scored.slice(0, 250).map((item, idx) => {
                     const c = item.cand;
@@ -2410,120 +2526,119 @@ def read_fm_staff(file_bytes):
         }
 
         // =====================================================================
-        // 12. .FM SAVE LOADER (PYODIDE WORKER + ZSTANDARD SHIM + FMSAVE)
+        // 12. .FM SAVE LOADER (PROVEN v6.2 PYODIDE 3.14 + WORKERFS + FMSAVE)
         // =====================================================================
         let fmWorker = null;
-        function getFmWorker() {
+        function ensureFmWorker() {
             if (fmWorker) return fmWorker;
-            const pyCode = document.getElementById("fm-python-reader").textContent;
-            const workerJs = `
-                importScripts("https://cdn.jsdelivr.net/pyodide/v0.27.2/full/pyodide.js");
-                let pyodideReady = null;
-                async function initPy() {
-                    if (!pyodideReady) {
-                        self.postMessage({ type: "status", msg: "Pyodide Python motor letöltése (első alkalommal ~15 mp)..." });
-                        const pyodide = await loadPyodide();
-                        self.postMessage({ type: "status", msg: "zstandard és fmsave csomagok betöltése..." });
-                        await pyodide.loadPackage(["micropip", "zstandard"]);
-                        const micropip = pyodide.pyimport("micropip");
-                        await micropip.install("fmsave", false);
-                        pyodide.runPython(${JSON.stringify(pyCode)});
-                        pyodideReady = pyodide;
-                    }
-                    return pyodideReady;
+            const src = document.getElementById("fm-worker-source").textContent;
+            const url = URL.createObjectURL(new Blob([src], { type: "text/javascript" }));
+            fmWorker = new Worker(url, { type: "module" });
+            fmWorker.onerror = (err) => {
+                const statusEl = document.getElementById("fm-reader-status");
+                if (statusEl) {
+                    statusEl.textContent = "Hiba";
+                    statusEl.className = "text-[11px] font-mono px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300";
                 }
-                self.onmessage = async (e) => {
-                    try {
-                        const pyodide = await initPy();
-                        self.postMessage({ type: "status", msg: ".fm mentés kicsomagolása és elemzése..." });
-                        pyodide.globals.set("fm_bytes", new Uint8Array(e.data.buffer));
-                        const jsonStr = pyodide.runPython("read_fm_staff(fm_bytes)");
-                        self.postMessage({ type: "done", data: JSON.parse(jsonStr) });
-                    } catch (err) {
-                        self.postMessage({ type: "error", msg: String(err && err.message ? err.message : err) });
+                showToast("Worker indítási hiba (helyi file:/// módban tiltott).", "error");
+            };
+            fmWorker.onmessage = ({ data }) => {
+                const statusEl = document.getElementById("fm-reader-status");
+                const box = document.getElementById("fm-progress-box");
+                if (data.type === "status") {
+                    if (statusEl) {
+                        statusEl.textContent = data.text;
+                        statusEl.className = "text-[11px] font-mono px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300";
                     }
-                };
-            `;
-            const blob = new Blob([workerJs], { type: "application/javascript" });
-            fmWorker = new Worker(URL.createObjectURL(blob));
+                    if (box) { box.classList.remove("hidden"); box.textContent = `⏳ ${data.text}`; }
+                } else if (data.type === "ready") {
+                    if (statusEl) {
+                        statusEl.textContent = `fmsave ${data.version}`;
+                        statusEl.className = "text-[11px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300";
+                    }
+                } else if (data.type === "result") {
+                    applyFmSaveResult(data.result);
+                } else if (data.type === "error") {
+                    if (statusEl) {
+                        statusEl.textContent = "Hiba";
+                        statusEl.className = "text-[11px] font-mono px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300";
+                    }
+                    if (box) { box.classList.remove("hidden"); box.textContent = `❌ Hiba: ${data.message}`; }
+                    showToast("Mentés olvasási hiba: " + data.message, "error");
+                }
+            };
             return fmWorker;
         }
 
-        async function loadFmSaveFile(file) {
+        function loadFmSaveFile(file) {
+            if (!file) return;
+            const infoEl = document.getElementById("fm-save-info");
+            if (infoEl) infoEl.textContent = `Feldolgozás: ${file.name}...`;
             const box = document.getElementById("fm-progress-box");
-            box.classList.remove("hidden");
-            box.textContent = `⏳ Fájl olvasása: ${file.name}...`;
-            try {
-                const buffer = await file.arrayBuffer();
-                const worker = getFmWorker();
-                await new Promise((resolve, reject) => {
-                    worker.onerror = (err) => reject(new Error(err.message || "Worker indítási hiba (file:/// módban tiltott)."));
-                    worker.onmessage = (e) => {
-                        if (e.data.type === "status") {
-                            box.textContent = `⏳ ${e.data.msg}`;
-                        } else if (e.data.type === "done") {
-                            const res = e.data.data;
-                            state.fmClubs = res.clubs || [];
-                            state.fmAllStaff = (res.staff || []).map((s, i) => ({
-                                ...s,
-                                id: `fm_${s.uid || i}`,
-                                team: inferTeam(s.teamRaw, s.job)
-                            }));
-                            box.textContent = `✓ Betöltve: ${file.name} (${state.fmAllStaff.length} stábtag, ${res.nationCount || 0} nemzet)`;
-                            document.getElementById("fm-club-picker-box").classList.remove("hidden");
-                            document.getElementById("btn-use-fm-cands").classList.remove("hidden");
-                            renderClubOptions();
-                            if (res.managedClubId !== null && res.managedClubId !== undefined) {
-                                applySelectedFmClub(String(res.managedClubId));
-                            } else {
-                                const fradi = state.fmClubs.find(c => c.name.toLowerCase().includes("ferencv"));
-                                if (fradi) applySelectedFmClub(String(fradi.id));
-                                else if (state.fmClubs.length > 0) applySelectedFmClub(String(state.fmClubs[0].id));
-                            }
-                            showToast(`.fm mentés betöltve (${state.fmAllStaff.length} stábtag)!`, "success");
-                            resolve();
-                        } else if (e.data.type === "error") {
-                            reject(new Error(e.data.msg));
-                        }
-                    };
-                    worker.postMessage({ buffer }, [buffer]);
-                });
-            } catch (err) {
-                box.textContent = `❌ Hiba: ${err.message}`;
-                showToast(".fm betöltési hiba: " + err.message, "error");
-            }
+            if (box) { box.classList.remove("hidden"); box.textContent = `⏳ Fájl megnyitása: ${file.name}...`; }
+            const w = ensureFmWorker();
+            w.postMessage({ type: "open", file });
         }
 
-        function renderClubOptions() {
-            const q = (document.getElementById("fm-club-filter")?.value || "").toLowerCase().trim();
-            const sel = document.getElementById("fm-club-select");
-            const filtered = q ? state.fmClubs.filter(c => c.name.toLowerCase().includes(q)) : state.fmClubs.slice(0, 300);
-            sel.innerHTML = filtered.map(c => `<option value="${c.id}" ${String(c.id) === String(state.fmSelectedClubId) ? "selected" : ""}>${escapeHtml(c.name)}</option>`).join("");
-        }
+        function applyFmSaveResult(res) {
+            state.clubName = res.clubName || "Saját klub";
+            const own = [];
+            const idxMap = new Map();
 
-        function applySelectedFmClub(clubIdStr) {
-            const cid = Number(clubIdStr);
-            state.fmSelectedClubId = cid;
-            const clubObj = state.fmClubs.find(c => c.id === cid);
-            state.clubName = clubObj ? clubObj.name : `Klub #${cid}`;
-            state.ownStaff = state.fmAllStaff.filter(s => s.clubId === cid);
-            if (state.candidates.length === 0) {
-                state.candidates = state.fmAllStaff.filter(s => s.clubId !== cid).slice(0, 1500);
+            (res.staff || []).forEach((s, idx) => {
+                const attrs = {};
+                ATTR_DEFS.forEach(d => { attrs[d.key] = Number(s.attrs?.[d.key]) || 0; });
+                const primaryId = String(s.uniqueId || s.saveUid || "");
+                const record = {
+                    id: `fm_${primaryId || idx}`,
+                    uid: primaryId,
+                    name: s.name || "Ismeretlen",
+                    age: Number(s.age) || 40,
+                    personality: s.personality || "Ismeretlen",
+                    hiddenPersonality: s.hiddenPersonality || {},
+                    jobRatings: s.jobRatings || {},
+                    knowledge: s.knowledge || [],
+                    club: s.club || "",
+                    job: s.job || "",
+                    wage: s.wage || "-",
+                    contractEnd: s.contractEnd || "-",
+                    team: s.team || "Felnőtt",
+                    attrs
+                };
+                if (s.isOwn) own.push(record);
+                if (s.uniqueId) idxMap.set(String(s.uniqueId), record);
+            });
+
+            state.ownStaff = own;
+            state.fmHiddenIndex = idxMap;
+
+            // Clear initial demo candidates so they don't mix with the real save
+            if (state.candidates.length > 0 && state.candidates.every(c => String(c.id).startsWith("c_"))) {
+                state.candidates = [];
             }
+
+            const statusEl = document.getElementById("fm-reader-status");
+            if (statusEl) {
+                statusEl.textContent = `Kész (${res.game || "FM27"})`;
+                statusEl.className = "text-[11px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300";
+            }
+            const infoEl = document.getElementById("fm-save-info");
+            if (infoEl) infoEl.textContent = `Betöltve: ${state.clubName} (${own.length} saját stábtag • ${res.nationCount || 0} nemzet tábla)`;
+            const idxEl = document.getElementById("fm-index-count");
+            if (idxEl) idxEl.textContent = `Index: ${idxMap.size.toLocaleString()} fő`;
+            const box = document.getElementById("fm-progress-box");
+            if (box) {
+                box.classList.remove("hidden");
+                box.textContent = `✓ Betöltve: ${state.clubName} (${own.length} saját stábtag • Rejtett index: ${idxMap.size.toLocaleString()} fő • ${res.nationCount || 0} nemzet)`;
+            }
+
             updateHeaderBadges();
             renderOwnStaffTab();
-            showToast(`Saját klub beállítva: ${state.clubName} (${state.ownStaff.length} stábtag)`, "success");
-        }
-
-        function useAllFmStaffAsCandidates() {
-            if (state.fmAllStaff.length === 0) return;
-            state.candidates = state.fmAllStaff.filter(s => s.clubId !== state.fmSelectedClubId);
-            updateHeaderBadges();
-            showToast(`${state.candidates.length} jelölt betöltve a .fm mentésből!`, "success");
+            showToast(`Mentés betöltve: ${state.clubName} (${own.length} saját stábtag)`, "success");
         }
 
         // =====================================================================
-        // 13. HTML / CSV EXPORT LOADER (FULL EXPORT + HYBRID UID LIST)
+        // 13. HTML / CSV EXPORT LOADER (HYBRID UID LIST + FULL EXPORT)
         // =====================================================================
         const HEADER_ATTR_MAP = {
             "támadó": "attacking", "attacking": "attacking", "att": "attacking",
@@ -2550,49 +2665,91 @@ def read_fm_staff(file_bytes):
             "tárgyalás": "negotiating", "negotiating": "negotiating", "neg": "negotiating"
         };
 
-        async function loadExportFile(file) {
-            const text = await file.text();
-            const isHtml = file.name.toLowerCase().endsWith(".html") || file.name.toLowerCase().endsWith(".htm") || text.trim().startsWith("<");
-            let headers = [], rows = [];
+        function parseHtmlOrCsvRows(text) {
+            const trimmed = text.replace(/^\uFEFF/, "").trim();
+            if (trimmed.includes("<table") || trimmed.includes("<tr")) {
+                const doc = new DOMParser().parseFromString(trimmed, "text/html");
+                const trs = Array.from(doc.querySelectorAll("tr"));
+                return trs.map(tr => Array.from(tr.querySelectorAll("th, td")).map(c => c.textContent.trim())).filter(r => r.length > 0);
+            }
+            const lines = trimmed.split(/\r?\n/).filter(l => l.trim().length > 0);
+            if (lines.length === 0) return [];
+            const delim = (lines[0].match(/;/g) || []).length >= (lines[0].match(/,/g) || []).length ? ";" : ",";
+            return lines.map(line => {
+                const out = [];
+                let cur = "", inQ = false;
+                for (let i = 0; i < line.length; i++) {
+                    const ch = line[i];
+                    if (ch === '"') {
+                        if (inQ && line[i + 1] === '"') { cur += '"'; i++; }
+                        else inQ = !inQ;
+                    } else if (ch === delim && !inQ) { out.push(cur.trim()); cur = ""; }
+                    else cur += ch;
+                }
+                out.push(cur.trim());
+                return out;
+            });
+        }
 
-            if (isHtml) {
-                const doc = new DOMParser().parseFromString(text, "text/html");
-                const trs = [...doc.querySelectorAll("tr")];
-                if (trs.length < 2) { showToast("Üres HTML táblázat.", "error"); return; }
-                headers = [...trs[0].querySelectorAll("th,td")].map(el => el.textContent.trim());
-                rows = trs.slice(1).map(tr => [...tr.querySelectorAll("td,th")].map(el => el.textContent.trim()));
-            } else {
-                const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/).filter(l => l.trim());
-                if (lines.length < 2) { showToast("Üres CSV fájl.", "error"); return; }
-                const delim = (lines[0].match(/;/g) || []).length >= (lines[0].match(/,/g) || []).length ? ";" : ",";
-                const splitLine = (line) => line.split(delim).map(s => s.replace(/^"|"$/g, "").trim());
-                headers = splitLine(lines[0]);
-                rows = lines.slice(1).map(splitLine);
+        function applyHybridRows(rows, sourceName) {
+            if (state.fmHiddenIndex.size === 0) {
+                showToast("Először töltsd be a .fm mentésfájlt!", "error");
+                return;
+            }
+            const headers = rows[0].map(h => h.toLowerCase().trim());
+            let uidCol = headers.findIndex(h => h.includes("uid") || h.includes("unique") || h.includes("azonosító") || h === "id");
+            if (uidCol === -1) uidCol = 0;
+            const persCol = headers.findIndex(h => h.includes("személyiség") || h.includes("personality"));
+
+            const matched = [];
+            const seen = new Set();
+            for (let i = 1; i < rows.length; i++) {
+                const rawUid = (rows[i][uidCol] || "").trim();
+                if (!/^\d+$/.test(rawUid)) continue;
+                if (seen.has(rawUid)) continue;
+                const rec = state.fmHiddenIndex.get(rawUid);
+                if (!rec) continue;
+                seen.add(rawUid);
+                const copy = { ...rec };
+                if (persCol !== -1 && rows[i][persCol]) {
+                    copy.personality = rows[i][persCol].trim();
+                }
+                matched.push(copy);
             }
 
-            const normHeaders = headers.map(h => h.toLowerCase().trim());
-            const findCol = (names) => normHeaders.findIndex(h => names.includes(h));
-            const uidIdx = findCol(["uid", "egyedi azonosító", "unique id", "id"]);
-            const nameIdx = findCol(["személy", "név", "name", "person"]);
+            state.candidates = matched;
+            updateHeaderBadges();
+            showToast(`Hibrid betöltés (${sourceName}): ${matched.length} jelölt feloldva a mentésből!`, "success");
+            if (["leadership", "coaches", "scouts"].includes(state.activeTab)) renderRecruitView();
+            else if (state.activeTab === "world") renderWorldKnowledgeTab();
+        }
+
+        function applyHybridUidPaste() {
+            const raw = document.getElementById("hybrid-uid-paste").value || "";
+            const ids = raw.split(/[\s,;]+/).map(x => x.trim()).filter(x => /^\d{3,}$/.test(x));
+            if (ids.length === 0) { showToast("Nem találtam érvényes Unique ID-kat.", "error"); return; }
+            applyHybridRows([["UID"], ...ids.map(id => [id])], "Beillesztett lista");
+        }
+
+        async function loadExportFile(file) {
+            const text = await file.text();
+            const rows = parseHtmlOrCsvRows(text);
+            if (rows.length < 2) { showToast("Üres vagy érvénytelen fájl.", "error"); return; }
+
+            const normHeaders = rows[0].map(h => h.toLowerCase().replace(/\s+/g, " ").trim());
             const attrCols = {};
             normHeaders.forEach((h, i) => { if (HEADER_ATTR_MAP[h]) attrCols[HEADER_ATTR_MAP[h]] = i; });
 
-            // Hybrid UID mode: if few/no attributes in HTML AND .fm save is loaded
-            if (Object.keys(attrCols).length < 4 && uidIdx !== -1 && state.fmAllStaff.length > 0) {
-                const fmByUid = new Map(state.fmAllStaff.map(s => [String(s.uid), s]));
-                const matched = [];
-                rows.forEach(r => {
-                    const u = (r[uidIdx] || "").trim();
-                    if (u && fmByUid.has(u)) matched.push(fmByUid.get(u));
-                });
-                state.candidates = matched;
-                updateHeaderBadges();
-                showToast(`Hibrid mód: ${matched.length} jelölt párosítva a .fm mentésből!`, "success");
-                switchTab("leadership");
+            // Hybrid UID mode: <= 4 columns OR few attributes when .fm index is loaded
+            if ((rows[0].length <= 4 || Object.keys(attrCols).length < 4) && state.fmHiddenIndex.size > 0) {
+                applyHybridRows(rows, file.name);
                 return;
             }
 
             // Full HTML/CSV export mode
+            const findCol = (names) => normHeaders.findIndex(h => names.some(n => h === n || h.includes(n)));
+            const uidIdx = findCol(["uid", "egyedi azonosító", "unique id", "id"]);
+            const nameIdx = findCol(["személy", "név", "name", "person"]);
             const ageIdx = findCol(["kor", "age"]);
             const clubIdx = findCol(["klub", "club"]);
             const jobIdx = findCol(["állás", "job", "role", "preferált állás"]);
@@ -2600,7 +2757,7 @@ def read_fm_staff(file_bytes):
             const wageIdx = findCol(["fizetés", "wage"]);
 
             const cands = [];
-            rows.forEach((r, idx) => {
+            rows.slice(1).forEach((r, idx) => {
                 const name = nameIdx !== -1 ? r[nameIdx] : (r[1] || r[0]);
                 if (!name) return;
                 const attrs = {};
@@ -2612,7 +2769,7 @@ def read_fm_staff(file_bytes):
                             const p = raw.split("-").map(Number);
                             attrs[d.key] = (!isNaN(p[0]) && !isNaN(p[1])) ? Math.round((p[0] + p[1]) / 2) : 0;
                         } else {
-                            attrs[d.key] = parseInt(raw, 10) || 0;
+                            attrs[d.key] = parseFloat(raw.replace(",", ".")) || 0;
                         }
                     } else attrs[d.key] = 0;
                 });
@@ -2621,11 +2778,11 @@ def read_fm_staff(file_bytes):
                     id: `exp_${uid || idx}`,
                     uid,
                     name,
-                    age: ageIdx !== -1 ? (parseInt(r[ageIdx], 10) || 0) : 0,
+                    age: ageIdx !== -1 ? (parseInt(r[ageIdx], 10) || 40) : 40,
                     club: clubIdx !== -1 ? r[clubIdx] : "",
                     job: jobIdx !== -1 ? r[jobIdx] : "",
-                    personality: persIdx !== -1 ? r[persIdx] : "",
-                    wage: wageIdx !== -1 ? r[wageIdx] : "",
+                    personality: persIdx !== -1 ? r[persIdx] : "Ismeretlen",
+                    wage: wageIdx !== -1 ? r[wageIdx] : "-",
                     attrs,
                     jobRatings: {},
                     knowledge: []
@@ -2635,7 +2792,7 @@ def read_fm_staff(file_bytes):
             state.candidates = cands;
             updateHeaderBadges();
             showToast(`${cands.length} jelölt betöltve (${file.name})!`, "success");
-            switchTab("leadership");
+            if (["leadership", "coaches", "scouts"].includes(state.activeTab)) renderRecruitView();
         }
 
         // =====================================================================
