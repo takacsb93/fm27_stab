@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#080c14">
     <meta name="application-name" content="FM27 Stáb Elemző">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2310b981'/%3E%3Cpath d='M16 36h8v14h-8zM28 24h8v26h-8zM40 14h8v36h-8z' fill='%23080c14'/%3E%3C/svg%3E">
-    <title>FM27 Stáb Elemző & Összehasonlító (v6.4)</title>
+    <title>FM27 Stáb Elemző & Összehasonlító (v6.6)</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -69,7 +69,7 @@
                 <div>
                     <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white flex items-center gap-2">
                         FM27 Stáb Elemző
-                        <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">v6.4</span>
+                        <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">v6.6</span>
                     </h1>
                     <p class="text-[11px] text-slate-400 hidden xl:block" id="header-club-meta">Saját stáb • Jelöltek • 9 kategóriás csillagmotor • Világismeret</p>
                 </div>
@@ -158,14 +158,14 @@
                             <input type="checkbox" id="recruit-only-free" onchange="renderRecruitView()" class="w-3.5 h-3.5 rounded text-emerald-500 bg-slate-900 border-slate-600">
                             <span>Szabad</span>
                         </label>
-                        <label class="inline-flex items-center gap-1.5 text-xs text-emerald-300 cursor-pointer select-none" title="Csak azok a jelöltek jelennek meg, akiknek az adott szerepkör-ismerete > 10">
+                        <label class="inline-flex items-center gap-1.5 text-xs text-emerald-300 cursor-pointer select-none" title="Megjeleníti azokat, akiknél a szerepkör-ismeret > 10, VAGY az aktuális / preferált állásuk egyezik a kiválasztott szerepkörrel">
                             <input type="checkbox" id="recruit-strict-role" checked onchange="renderRecruitView()" class="w-3.5 h-3.5 rounded text-emerald-500 bg-slate-900 border-slate-600">
-                            <span>Szerepkör &gt; 10</span>
+                            <span>Szerepkör &gt; 10 / Állás</span>
                         </label>
                     </div>
                 </div>
 
-                <!-- Baseline Banner (All own scouts in scouts mode, or best baseline in leadership/coaches) -->
+                <!-- Baseline Banner (All own staff in current position, sorted ascending) -->
                 <div id="recruit-baseline-banner" class="bg-slate-900/75 border border-fm-border rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs"></div>
             </div>
 
@@ -653,6 +653,7 @@ def read_fm_staff(path):
                 pers_label, hidden_pers = _extract_personality(row, rec, attrs.get("determination", 10))
                 job_ratings = _extract_job_ratings(row, rec)
                 knowledge = _extract_knowledge(row, rec, nation_db_map)
+                pref_job = _job_label(rec.get("preferred_job") or getattr(row, "preferred_job", None))
 
                 out.append({
                     "uniqueId": str(unique_id) if unique_id is not None else "",
@@ -661,6 +662,7 @@ def read_fm_staff(path):
                     "age": int(rec["age"]) if rec.get("age") is not None else 40,
                     "club": ", ".join(dict.fromkeys(clubs)),
                     "job": own_job if is_own else ", ".join(dict.fromkeys(jobs)),
+                    "prefJob": pref_job,
                     "wage": wage or "-",
                     "contractEnd": contract_end or "-",
                     "isOwn": is_own,
@@ -705,6 +707,7 @@ def read_fm_staff(path):
                     pers_label, hidden_pers = _extract_personality(row, rec, attrs.get("determination", 10))
                     job_ratings = _extract_job_ratings(row, rec)
                     knowledge = _extract_knowledge(row, rec, nation_db_map)
+                    pref_job = _job_label(rec.get("preferred_job") or getattr(row, "preferred_job", None))
                     entry = {
                         "uniqueId": str(unique_id) if unique_id is not None else "",
                         "saveUid": str(save_uid) if save_uid is not None else "",
@@ -712,6 +715,7 @@ def read_fm_staff(path):
                         "age": int(rec["age"]) if rec.get("age") is not None else 40,
                         "club": rec.get("club_name") or "",
                         "job": _job_label(rec.get("job")),
+                        "prefJob": pref_job,
                         "wage": f"€{int(rec['wage']):,}/hét" if rec.get("wage") is not None else "-",
                         "contractEnd": str(rec["contract_end"])[:4] if rec.get("contract_end") else "-",
                         "isOwn": False,
@@ -834,13 +838,13 @@ onmessage = async ({ data }) => {
             { id: "dof", name: "Sportigazgató (DoF)", team: "Felnőtt", jobRatingKeys: ["director_of_football"], matchJob: ["director of football", "sportigazgató"], weights: { negotiating: 4.0, judging_player_ability: 3.5, judging_player_potential: 3.5, people_management: 2.0, adaptability: 1.5, determination: 1.0 } },
             { id: "technical_director", name: "Technikai igazgató", team: "Felnőtt", jobRatingKeys: ["technical_director"], matchJob: ["technical director", "technikai igazgató"], weights: { judging_staff_ability: 4.0, negotiating: 3.5, people_management: 2.5, determination: 1.0 } },
             { id: "loan_manager", name: "Kölcsönmenedzser", team: "Felnőtt", jobRatingKeys: ["loan_manager"], matchJob: ["loan manager", "kölcsön"], weights: { judging_player_ability: 3.5, judging_player_potential: 3.5, working_with_youngsters: 3.0, people_management: 2.5, negotiating: 2.0, motivating: 1.0 } },
-            { id: "head_physio", name: "Vezető fizioterapeuta", team: "Felnőtt", jobRatingKeys: ["physio"], matchJob: ["head physio", "vezető fizio"], weights: { physiotherapy: 4.0, people_management: 1.5, motivating: 1.5, determination: 1.0 } },
+            { id: "head_physio", name: "Vezető fizioterapeuta", team: "Felnőtt", jobRatingKeys: ["physio"], matchJob: ["head physio", "vezető fizio", "physio", "fizio"], weights: { physiotherapy: 4.0, people_management: 1.5, motivating: 1.5, determination: 1.0 } },
             { id: "physio", name: "Fizioterapeuta", team: "Felnőtt", jobRatingKeys: ["physio"], matchJob: ["physio", "fizio"], weights: { physiotherapy: 4.5, motivating: 1.5, determination: 1.0, people_management: 0.5 } },
-            { id: "head_sport_science", name: "Vezető sporttudós", team: "Felnőtt", jobRatingKeys: ["sports_scientist"], matchJob: ["head of sports science", "vezető sporttudós"], weights: { sports_science: 4.0, fitness: 1.5, people_management: 1.5, determination: 1.0 } },
+            { id: "head_sport_science", name: "Vezető sporttudós", team: "Felnőtt", jobRatingKeys: ["sports_scientist"], matchJob: ["head of sports science", "vezető sporttudós", "sports scientist", "sporttudós"], weights: { sports_science: 4.0, fitness: 1.5, people_management: 1.5, determination: 1.0 } },
             { id: "sport_science", name: "Sporttudós", team: "Felnőtt", jobRatingKeys: ["sports_scientist"], matchJob: ["sports scientist", "sporttudós"], weights: { sports_science: 4.5, fitness: 1.5, determination: 0.5 } },
-            { id: "head_perf_analyst", name: "Vezető teljesítményelemző", team: "Felnőtt", jobRatingKeys: ["chief_data_analyst"], matchJob: ["head performance analyst", "vezető elemző", "chief data analyst"], weights: { analysing_data: 4.0, tactical_knowledge: 3.5, judging_player_ability: 1.5, determination: 1.0 } },
-            { id: "perf_analyst", name: "Teljesítményelemző", team: "Felnőtt", jobRatingKeys: ["chief_data_analyst"], matchJob: ["performance analyst", "teljesítményelemző"], weights: { analysing_data: 4.0, tactical_knowledge: 3.5, judging_player_ability: 1.0, determination: 0.5 } },
-            { id: "rec_analyst", name: "Toborzási elemző", team: "Felnőtt", jobRatingKeys: ["chief_data_analyst"], matchJob: ["recruitment analyst", "toborzási elemző"], weights: { analysing_data: 4.0, judging_player_ability: 3.5, judging_player_potential: 2.0, tactical_knowledge: 1.0 } }
+            { id: "head_perf_analyst", name: "Vezető teljesítményelemző", team: "Felnőtt", jobRatingKeys: ["chief_data_analyst"], matchJob: ["head performance analyst", "vezető elemző", "chief data analyst", "performance analyst", "teljesítményelemző", "analyst", "elemző"], weights: { analysing_data: 4.0, tactical_knowledge: 3.5, judging_player_ability: 1.5, determination: 1.0 } },
+            { id: "perf_analyst", name: "Teljesítményelemző", team: "Felnőtt", jobRatingKeys: ["chief_data_analyst"], matchJob: ["performance analyst", "teljesítményelemző", "data analyst", "elemző"], weights: { analysing_data: 4.0, tactical_knowledge: 3.5, judging_player_ability: 1.0, determination: 0.5 } },
+            { id: "rec_analyst", name: "Toborzási elemző", team: "Felnőtt", jobRatingKeys: ["chief_data_analyst"], matchJob: ["recruitment analyst", "toborzási elemző", "data analyst", "elemző"], weights: { analysing_data: 4.0, judging_player_ability: 3.5, judging_player_potential: 2.0, tactical_knowledge: 1.0 } }
         ];
 
         const COACHING_CATEGORIES = [
@@ -856,7 +860,7 @@ onmessage = async ({ data }) => {
         ];
 
         const DEFAULT_SCOUT_ROLES = [
-            { id: "chief_scout", name: "Vezető felderítő", team: "Felnőtt", jobRatingKeys: ["scout"], matchJob: ["chief scout", "vezető felderítő"], weights: { judging_player_ability: 4.0, judging_player_potential: 4.0, adaptability: 3.0, tactical_knowledge: 2.0, determination: 1.0 } },
+            { id: "chief_scout", name: "Vezető felderítő", team: "Felnőtt", jobRatingKeys: ["scout"], matchJob: ["chief scout", "vezető felderítő", "scout", "felderítő"], weights: { judging_player_ability: 4.0, judging_player_potential: 4.0, adaptability: 3.0, tactical_knowledge: 2.0, determination: 1.0 } },
             { id: "scout", name: "Felderítő (Scout)", team: "Felnőtt", jobRatingKeys: ["scout"], matchJob: ["scout", "felderítő"], weights: { judging_player_potential: 4.0, judging_player_ability: 3.5, adaptability: 3.0, tactical_knowledge: 1.5 } }
         ];
 
@@ -1103,7 +1107,7 @@ onmessage = async ({ data }) => {
             selectedRoleId: "assistant_manager",
             selectedCoachCatId: "att_tech",
             selectedScoutRoleId: "scout",
-            selectedScoutBaselineId: null,
+            selectedBaselineId: null,
             selectedCandId: null,
             onlyKeyAttrs: false,
             compareRoleId: "assistant_manager",
@@ -1245,6 +1249,22 @@ onmessage = async ({ data }) => {
             let best = 0;
             keys.forEach(k => { if ((jr[k] || 0) > best) best = jr[k]; });
             return best;
+        }
+
+        function matchesRoleByJob(staff, cfg, mode) {
+            const txt = `${staff?.job || ""} ${staff?.prefJob || ""}`.toLowerCase().trim();
+            if (!txt) return false;
+            if (mode === "coaches") {
+                if (cfg.id === "gk_shot") return txt.includes("goalkeep") || txt.includes("kapus");
+                if (cfg.id === "fitness") return txt.includes("fitness") || txt.includes("erőnlét");
+                if (cfg.id === "set_pieces") return txt.includes("set piece") || txt.includes("rögzített");
+                if (txt.includes("goalkeep") || txt.includes("kapus") || txt.includes("fitness") || txt.includes("erőnlét") || txt.includes("set piece") || txt.includes("rögzített") || txt.includes("loan") || txt.includes("kölcsön")) {
+                    return false;
+                }
+                return txt.includes("coach") || txt.includes("edző") || txt.includes("manager") || txt.includes("menedzser");
+            }
+            const matchWords = cfg?.matchJob || [];
+            return matchWords.some(w => txt.includes(w));
         }
 
         // =====================================================================
@@ -1440,42 +1460,64 @@ onmessage = async ({ data }) => {
             renderRecruitView();
         }
 
-        function findOwnBaseline(cfg) {
-            if (state.recruitMode === "coaches") {
-                const pool = state.ownStaff.filter(s => ["coaching", "leadership"].includes(getOwnStaffCategory(s)));
-                let best = null, bestRaw = -1;
-                pool.forEach(s => {
-                    const r = calcCoachStars(s, cfg).raw;
-                    if (r > bestRaw) { bestRaw = r; best = s; }
+        function findOwnStaffForRole(cfg) {
+            let pool = [];
+            if (state.recruitMode === "scouts") {
+                pool = state.ownStaff.filter(s => getOwnStaffCategory(s) === "scouting");
+            } else if (state.recruitMode === "coaches") {
+                if (cfg.id === "gk_shot") {
+                    pool = state.ownStaff.filter(s => {
+                        const j = (s.job || "").toLowerCase();
+                        return j.includes("goalkeep") || j.includes("kapus");
+                    });
+                } else if (cfg.id === "fitness") {
+                    pool = state.ownStaff.filter(s => {
+                        const j = (s.job || "").toLowerCase();
+                        return j.includes("fitness") || j.includes("erőnlét");
+                    });
+                } else if (cfg.id === "set_pieces") {
+                    pool = state.ownStaff.filter(s => {
+                        const j = (s.job || "").toLowerCase();
+                        return j.includes("set piece") || j.includes("rögzített");
+                    });
+                } else {
+                    pool = state.ownStaff.filter(s => {
+                        const j = (s.job || "").toLowerCase();
+                        if (j.includes("goalkeep") || j.includes("kapus") || j.includes("fitness") || j.includes("erőnlét") || j.includes("set piece") || j.includes("rögzített") || j.includes("loan") || j.includes("kölcsön")) return false;
+                        return j.includes("coach") || j.includes("edző") || j.includes("manager") || j.includes("menedzser");
+                    });
+                }
+            } else {
+                const matchWords = cfg.matchJob || [];
+                pool = state.ownStaff.filter(s => {
+                    const j = (s.job || "").toLowerCase();
+                    return matchWords.some(w => j.includes(w));
                 });
-                return best;
+                const strictTeamRoles = ["assistant_manager", "res_assistant_manager", "u19_assistant_manager", "res_manager", "u19_manager"];
+                if (cfg.team && strictTeamRoles.includes(cfg.id)) {
+                    pool = pool.filter(s => s.team === cfg.team);
+                } else if (cfg.team && pool.some(s => s.team === cfg.team)) {
+                    pool = pool.filter(s => s.team === cfg.team);
+                }
             }
-            const matchWords = cfg.matchJob || [];
-            let pool = state.ownStaff.filter(s => {
-                const j = (s.job || "").toLowerCase();
-                return matchWords.some(w => j.includes(w));
-            });
-            if (cfg.team && pool.some(s => s.team === cfg.team)) {
-                pool = pool.filter(s => s.team === cfg.team);
-            }
-            if (pool.length === 0) return null;
-            return pool.sort((a, b) => calcRoleScore(b, cfg) - calcRoleScore(a, cfg))[0];
+
+            const isCoach = state.recruitMode === "coaches";
+            return pool
+                .map(s => {
+                    const coachRes = isCoach ? calcCoachStars(s, cfg) : null;
+                    return {
+                        staff: s,
+                        score: isCoach ? coachRes.raw : calcRoleScore(s, cfg),
+                        stars: isCoach ? coachRes.stars : null,
+                        ddm: calcDDM(s),
+                        knCount: (s.knowledge || []).length
+                    };
+                })
+                .sort((a, b) => a.score - b.score || a.ddm - b.ddm);
         }
 
-        function findOwnScoutsSorted(cfg) {
-            const scouts = state.ownStaff.filter(s => getOwnStaffCategory(s) === "scouting");
-            return scouts
-                .map(s => ({
-                    staff: s,
-                    score: calcRoleScore(s, cfg),
-                    ddm: calcDDM(s),
-                    knCount: (s.knowledge || []).length
-                }))
-                .sort((a, b) => a.score - b.score || a.knCount - b.knCount);
-        }
-
-        function selectScoutBaseline(staffId) {
-            state.selectedScoutBaselineId = staffId;
+        function selectBaseline(staffId) {
+            state.selectedBaselineId = staffId;
             renderRecruitView();
         }
 
@@ -1496,69 +1538,60 @@ onmessage = async ({ data }) => {
 
         function renderRecruitView() {
             const cfg = getCurrentRecruitConfig();
-            let baseline = findOwnBaseline(cfg);
+            const ownInPos = findOwnStaffForRole(cfg);
             const baselineEl = document.getElementById("recruit-baseline-banner");
+            let baseline = null;
 
-            if (state.recruitMode === "scouts") {
-                const ownScouts = findOwnScoutsSorted(cfg);
-                if (ownScouts.length > 0) {
-                    const chosen = ownScouts.find(x => x.staff.id === state.selectedScoutBaselineId) || ownScouts[0];
-                    baseline = chosen.staff;
-                    state.selectedScoutBaselineId = baseline.id;
-                    baselineEl.innerHTML = `
-                        <div class="w-full space-y-2">
-                            <div class="flex flex-wrap items-center justify-between gap-2">
-                                <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
-                                    Saját felderítők (${ownScouts.length} fő — érték szerint növekvő sorrendben)
-                                </span>
-                                <span class="text-[11px] text-slate-400">Kattints egy felderítőre az összehasonlítási alap váltásához</span>
-                            </div>
-                            <div class="flex flex-wrap gap-2">
-                                ${ownScouts.map(item => {
-                                    const s = item.staff;
-                                    const isAct = s.id === baseline.id;
-                                    return `
-                                        <div onclick="selectScoutBaseline('${s.id}')" class="cursor-pointer px-2.5 py-1.5 rounded-xl border transition-all flex items-center gap-2 ${isAct ? 'bg-emerald-500/20 border-emerald-400 ring-1 ring-emerald-400/40' : 'bg-slate-950/70 border-fm-border hover:border-slate-600'}">
-                                            <div class="min-w-0">
-                                                <div class="flex items-center gap-1.5">
-                                                    <strong class="text-white text-xs truncate max-w-[140px]">${escapeHtml(s.name)}</strong>
-                                                    <span title="${item.knCount} ismert nemzet" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1 rounded bg-amber-500/20 border border-amber-500/40 text-amber-300 font-mono text-[10px] font-bold shrink-0">${item.knCount}</span>
-                                                </div>
-                                                <div class="text-[10px] text-slate-400 flex items-center gap-2 font-mono">
-                                                    <span class="text-emerald-400 font-bold">${item.score.toFixed(2)}</span>
-                                                    <span>DDM ${item.ddm.toFixed(1)}</span>
-                                                    <span class="font-sans text-slate-500 truncate max-w-[90px]">${escapeHtml(s.job || "Scout")}</span>
-                                                </div>
-                                            </div>
-                                            <button onclick="event.stopPropagation(); openProfileModal('${s.id}', true)" title="Profil megnyitása" class="px-1.5 py-1 rounded-lg bg-slate-800 hover:bg-cyan-500 hover:text-slate-950 text-cyan-300 text-[10px] font-semibold">Profil</button>
-                                        </div>
-                                    `;
-                                }).join("")}
-                            </div>
-                        </div>
-                    `;
-                } else {
-                    baseline = null;
-                    baselineEl.innerHTML = `<div class="flex items-center gap-2 text-amber-300"><span>⚠ Jelenleg nincs felderítő a saját klubodnál.</span></div>`;
-                }
-            } else if (baseline) {
-                const bScore = state.recruitMode === "coaches"
-                    ? `${formatStars(calcCoachStars(baseline, cfg).stars)} (${calcCoachStars(baseline, cfg).raw.toFixed(2)}★)`
-                    : `${calcRoleScore(baseline, cfg).toFixed(2)} / 20`;
+            if (ownInPos.length > 0) {
+                const chosen = ownInPos.find(x => x.staff.id === state.selectedBaselineId) || ownInPos[0];
+                baseline = chosen.staff;
+                state.selectedBaselineId = baseline.id;
+
+                const headerTitle = state.recruitMode === "scouts"
+                    ? `Saját felderítők (${ownInPos.length} fő — érték szerint növekvő sorrendben)`
+                    : state.recruitMode === "coaches"
+                        ? `Saját edzők ebben a kategóriában (${ownInPos.length} fő — csillag szerint növekvő sorrendben)`
+                        : `Saját stábtagok ebben a pozícióban (${ownInPos.length} fő — érték szerint növekvő sorrendben)`;
+
                 baselineEl.innerHTML = `
-                    <div class="flex items-center gap-2">
-                        <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">Saját alap (${escapeHtml(baseline.team)})</span>
-                        <strong class="text-white">${escapeHtml(baseline.name)}</strong>
-                        <span class="text-slate-400">(${escapeHtml(baseline.job)})</span>
-                    </div>
-                    <div class="flex items-center gap-3 font-mono">
-                        <span class="text-emerald-400 font-bold flex items-center gap-1">${bScore}</span>
-                        <span class="text-slate-400">DDM: <strong class="text-white">${calcDDM(baseline).toFixed(1)}</strong></span>
-                        <button onclick="openProfileModal('${baseline.id}', true)" class="text-cyan-400 hover:underline font-sans font-semibold">Profil</button>
+                    <div class="w-full space-y-2">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">${headerTitle}</span>
+                            <span class="text-[11px] text-slate-400">Kattints bármelyik stábtagra az összehasonlítási alap váltásához</span>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            ${ownInPos.map(item => {
+                                const s = item.staff;
+                                const isAct = s.id === baseline.id;
+                                const scoreHtml = state.recruitMode === "coaches"
+                                    ? `<span class="inline-flex items-center gap-1">${formatStars(item.stars, 11)}<span class="text-emerald-400 font-bold">${item.score.toFixed(2)}</span></span>`
+                                    : `<span class="text-emerald-400 font-bold">${item.score.toFixed(2)}</span>`;
+                                const extraBadge = state.recruitMode === "scouts"
+                                    ? `<span title="${item.knCount} ismert nemzet" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1 rounded bg-amber-500/20 border border-amber-500/40 text-amber-300 font-mono text-[10px] font-bold shrink-0">${item.knCount}</span>`
+                                    : (s.team && s.team !== "Felnőtt" ? `<span class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-300 text-[9px] font-semibold shrink-0">${escapeHtml(s.team)}</span>` : "");
+
+                                return `
+                                    <div onclick="selectBaseline('${s.id}')" class="cursor-pointer px-2.5 py-1.5 rounded-xl border transition-all flex items-center gap-2 ${isAct ? 'bg-emerald-500/20 border-emerald-400 ring-1 ring-emerald-400/40' : 'bg-slate-950/70 border-fm-border hover:border-slate-600'}">
+                                        <div class="min-w-0">
+                                            <div class="flex items-center gap-1.5">
+                                                <strong class="text-white text-xs truncate max-w-[145px]">${escapeHtml(s.name)}</strong>
+                                                ${extraBadge}
+                                            </div>
+                                            <div class="text-[10px] text-slate-400 flex items-center gap-2 font-mono mt-0.5">
+                                                ${scoreHtml}
+                                                <span>DDM ${item.ddm.toFixed(1)}</span>
+                                                <span class="font-sans text-slate-500 truncate max-w-[100px]">${escapeHtml(s.job || "Stáb")}</span>
+                                            </div>
+                                        </div>
+                                        <button onclick="event.stopPropagation(); openProfileModal('${s.id}', true)" title="Profil megnyitása" class="px-1.5 py-1 rounded-lg bg-slate-800 hover:bg-cyan-500 hover:text-slate-950 text-cyan-300 text-[10px] font-semibold">Profil</button>
+                                    </div>
+                                `;
+                            }).join("")}
+                        </div>
                     </div>
                 `;
             } else {
-                baselineEl.innerHTML = `<div class="text-amber-300">⚠ Jelenleg nincs ilyen stábtag a saját ${escapeHtml(cfg.team || "Felnőtt")} csapatodnál.</div>`;
+                baselineEl.innerHTML = `<div class="text-amber-300">⚠ Jelenleg nincs ilyen stábtag a saját klubodnál (${escapeHtml(cfg.name)}).</div>`;
             }
 
             // Filter & score candidates
@@ -1571,7 +1604,7 @@ onmessage = async ({ data }) => {
             const scored = [];
             for (const c of state.candidates) {
                 if (search) {
-                    const hay = `${c.name} ${c.club} ${c.job} ${c.personality}`.toLowerCase();
+                    const hay = `${c.name} ${c.club} ${c.job} ${c.prefJob || ""} ${c.personality}`.toLowerCase();
                     if (!hay.includes(search)) continue;
                 }
                 if (!isNaN(maxAge) && maxAge > 0 && c.age > maxAge) continue;
@@ -1580,7 +1613,8 @@ onmessage = async ({ data }) => {
                     if (cl && cl !== "-" && cl !== "nincs" && cl !== "szabad" && cl !== "szabadon igazolható") continue;
                 }
                 const roleRating = getRoleJobRating(c, cfg);
-                if (strictRole && roleRating !== null && roleRating <= 10) continue;
+                const jobMatched = matchesRoleByJob(c, cfg, state.recruitMode);
+                if (strictRole && !jobMatched && roleRating !== null && roleRating <= 10) continue;
 
                 const isCoach = state.recruitMode === "coaches";
                 const coachRes = isCoach ? calcCoachStars(c, cfg) : null;
@@ -1614,7 +1648,7 @@ onmessage = async ({ data }) => {
 
             const listEl = document.getElementById("recruit-cand-list");
             if (scored.length === 0) {
-                listEl.innerHTML = `<div class="p-8 text-center text-xs text-slate-400">Nincs találat a jelenlegi szűrőkkel. Töltsd be a jelölteket tartalmazó <strong>.html / .csv</strong> exportot az Adatbetöltés fülön, vagy próbáld kikapcsolni a <strong>Szerepkör &gt; 10</strong> szűrőt.</div>`;
+                listEl.innerHTML = `<div class="p-8 text-center text-xs text-slate-400">Nincs találat a jelenlegi szűrőkkel. Töltsd be a jelölteket tartalmazó <strong>.html / .csv</strong> exportot az Adatbetöltés fülön, vagy próbáld kikapcsolni a <strong>Szerepkör &gt; 10 / Állás</strong> szűrőt.</div>`;
             } else {
                 listEl.innerHTML = scored.slice(0, 250).map((item, idx) => {
                     const c = item.cand;
@@ -1852,7 +1886,7 @@ onmessage = async ({ data }) => {
                     <div class="flex flex-wrap items-start justify-between gap-2 border-b border-fm-border pb-3">
                         <div>
                             <h3 class="text-base sm:text-lg font-extrabold text-white">${escapeHtml(cand.name)}</h3>
-                            <p class="text-xs text-slate-400">${escapeHtml(cand.job || "Stábtag")} • ${escapeHtml(cand.club || "Szabadon igazolható")} • ${cand.age || "?"} éves • <span class="text-cyan-400">${escapeHtml(cand.personality || "-")}</span></p>
+                            <p class="text-xs text-slate-400">${escapeHtml(cand.job || "Stábtag")}${cand.prefJob ? ` (Pref: ${escapeHtml(cand.prefJob)})` : ""} • ${escapeHtml(cand.club || "Szabadon igazolható")} • ${cand.age || "?"} éves • <span class="text-cyan-400">${escapeHtml(cand.personality || "-")}</span></p>
                         </div>
                         <div class="flex flex-wrap items-center gap-1.5">
                             <button onclick="openProfileModal('${cand.id}', false)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-white font-semibold">Profil</button>
@@ -1977,7 +2011,8 @@ onmessage = async ({ data }) => {
             const recs = [];
             state.candidates.forEach(c => {
                 const roleRating = getRoleJobRating(c, scoutCfg);
-                if (roleRating !== null && roleRating <= 10) return;
+                const jobMatched = matchesRoleByJob(c, scoutCfg, "scouts");
+                if (!jobMatched && roleRating !== null && roleRating <= 10) return;
                 const covered = [];
                 let yrBonus = 0;
                 (c.knowledge || []).forEach(k => {
@@ -2361,7 +2396,7 @@ onmessage = async ({ data }) => {
                             <h3 class="text-lg font-extrabold text-white">${escapeHtml(s.name)}</h3>
                             <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isOwn ? 'bg-emerald-500/20 text-emerald-300' : 'bg-cyan-500/20 text-cyan-300'}">${isOwn ? 'Saját stáb' : 'Jelölt'}</span>
                         </div>
-                        <p class="text-xs text-slate-400 mt-0.5">${escapeHtml(s.job || "Stábtag")} • ${escapeHtml(s.club || "Szabad")} • ${s.age || "?"} éves • ${escapeHtml(s.personality || "-")} • DDM: <strong class="text-cyan-300 font-mono">${calcDDM(s).toFixed(2)}</strong></p>
+                        <p class="text-xs text-slate-400 mt-0.5">${escapeHtml(s.job || "Stábtag")}${s.prefJob ? ` (Pref: ${escapeHtml(s.prefJob)})` : ""} • ${escapeHtml(s.club || "Szabad")} • ${s.age || "?"} éves • ${escapeHtml(s.personality || "-")} • DDM: <strong class="text-cyan-300 font-mono">${calcDDM(s).toFixed(2)}</strong></p>
                     </div>
                     <button onclick="closeProfileModal()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold">✕</button>
                 </div>
@@ -2600,6 +2635,7 @@ onmessage = async ({ data }) => {
                     knowledge: s.knowledge || [],
                     club: s.club || "",
                     job: s.job || "",
+                    prefJob: s.prefJob || "",
                     wage: s.wage || "-",
                     contractEnd: s.contractEnd || "-",
                     team: s.team || "Felnőtt",
@@ -2700,6 +2736,8 @@ onmessage = async ({ data }) => {
             let uidCol = headers.findIndex(h => h.includes("uid") || h.includes("unique") || h.includes("azonosító") || h === "id");
             if (uidCol === -1) uidCol = 0;
             const persCol = headers.findIndex(h => h.includes("személyiség") || h.includes("personality"));
+            const prefJobCol = headers.findIndex(h => h.includes("preferált") || h.includes("preferred"));
+            const jobCol = headers.findIndex(h => (h === "állás" || h === "job" || h === "role") && !h.includes("prefer"));
 
             const matched = [];
             const seen = new Set();
@@ -2713,6 +2751,12 @@ onmessage = async ({ data }) => {
                 const copy = { ...rec };
                 if (persCol !== -1 && rows[i][persCol]) {
                     copy.personality = rows[i][persCol].trim();
+                }
+                if (prefJobCol !== -1 && rows[i][prefJobCol]) {
+                    copy.prefJob = rows[i][prefJobCol].trim();
+                }
+                if (jobCol !== -1 && rows[i][jobCol] && !copy.job) {
+                    copy.job = rows[i][jobCol].trim();
                 }
                 matched.push(copy);
             }
@@ -2740,8 +2784,8 @@ onmessage = async ({ data }) => {
             const attrCols = {};
             normHeaders.forEach((h, i) => { if (HEADER_ATTR_MAP[h]) attrCols[HEADER_ATTR_MAP[h]] = i; });
 
-            // Hybrid UID mode: <= 4 columns OR few attributes when .fm index is loaded
-            if ((rows[0].length <= 4 || Object.keys(attrCols).length < 4) && state.fmHiddenIndex.size > 0) {
+            // Hybrid UID mode: <= 6 columns OR few attributes when .fm index is loaded
+            if ((rows[0].length <= 6 || Object.keys(attrCols).length < 4) && state.fmHiddenIndex.size > 0) {
                 applyHybridRows(rows, file.name);
                 return;
             }
@@ -2752,7 +2796,8 @@ onmessage = async ({ data }) => {
             const nameIdx = findCol(["személy", "név", "name", "person"]);
             const ageIdx = findCol(["kor", "age"]);
             const clubIdx = findCol(["klub", "club"]);
-            const jobIdx = findCol(["állás", "job", "role", "preferált állás"]);
+            const prefJobIdx = normHeaders.findIndex(h => h.includes("preferált") || h.includes("preferred"));
+            const jobIdx = normHeaders.findIndex(h => (h === "állás" || h === "job" || h === "role") && !h.includes("prefer"));
             const persIdx = findCol(["személyiség", "personality"]);
             const wageIdx = findCol(["fizetés", "wage"]);
 
@@ -2781,6 +2826,7 @@ onmessage = async ({ data }) => {
                     age: ageIdx !== -1 ? (parseInt(r[ageIdx], 10) || 40) : 40,
                     club: clubIdx !== -1 ? r[clubIdx] : "",
                     job: jobIdx !== -1 ? r[jobIdx] : "",
+                    prefJob: prefJobIdx !== -1 ? r[prefJobIdx] : "",
                     personality: persIdx !== -1 ? r[persIdx] : "Ismeretlen",
                     wage: wageIdx !== -1 ? r[wageIdx] : "-",
                     attrs,
@@ -2801,19 +2847,19 @@ onmessage = async ({ data }) => {
         function loadDemoData(silent = false) {
             state.clubName = "Ferencváros (Minta)";
             state.ownStaff = [
-                { id: "own_1", uid: "10001", name: "Kovács Péter", age: 44, team: "Felnőtt", job: "Assistant Manager", club: state.clubName, personality: "Profi", wage: "€1,400/hét", jobRatings: { assistant_manager: 18, coach: 16, manager: 14 }, knowledge: [{ dbId: 773, pct: 100 }, { dbId: 755, pct: 65 }], attrs: { attacking: 13, defending: 14, fitness: 10, goalkeeping: 4, possession: 14, set_pieces: 11, tactical: 15, technical: 14, working_with_youngsters: 13, determination: 15, authority: 14, motivating: 15, people_management: 16, tactical_knowledge: 16, adaptability: 12, physiotherapy: 2, sports_science: 3, judging_player_ability: 14, judging_player_potential: 14, judging_staff_ability: 11, analysing_data: 10, negotiating: 8 } },
-                { id: "own_2", uid: "10002", name: "Szabó Márton", age: 39, team: "Felnőtt", job: "Coach", club: state.clubName, personality: "Elszánt", wage: "€900/hét", jobRatings: { coach: 19, fitness_coach: 12 }, knowledge: [{ dbId: 773, pct: 100 }, { dbId: 787, pct: 55 }], attrs: { attacking: 16, defending: 11, fitness: 12, goalkeeping: 2, possession: 15, set_pieces: 12, tactical: 14, technical: 16, working_with_youngsters: 14, determination: 16, authority: 14, motivating: 15, people_management: 12, tactical_knowledge: 13, adaptability: 11, physiotherapy: 1, sports_science: 2, judging_player_ability: 11, judging_player_potential: 12, judging_staff_ability: 8, analysing_data: 9, negotiating: 6 } },
-                { id: "own_3", uid: "10003", name: "Tóth Gergely", age: 41, team: "Felnőtt", job: "Chief Scout", club: state.clubName, personality: "Tökéletes profi", wage: "€1,100/hét", jobRatings: { scout: 19, director_of_football: 12 }, knowledge: [{ dbId: 773, pct: 100 }, { dbId: 761, pct: 85 }, { dbId: 802, pct: 75 }, { dbId: 771, pct: 60 }], attrs: { attacking: 5, defending: 6, fitness: 4, goalkeeping: 1, possession: 5, set_pieces: 4, tactical: 8, technical: 6, working_with_youngsters: 10, determination: 15, authority: 11, motivating: 12, people_management: 11, tactical_knowledge: 14, adaptability: 16, physiotherapy: 1, sports_science: 1, judging_player_ability: 16, judging_player_potential: 17, judging_staff_ability: 12, analysing_data: 12, negotiating: 10 } },
-                { id: "own_5", uid: "10005", name: "Horváth Ádám", age: 35, team: "Felnőtt", job: "Scout", club: state.clubName, personality: "Ambiciózus", wage: "€650/hét", jobRatings: { scout: 16 }, knowledge: [{ dbId: 773, pct: 100 }, { dbId: 794, pct: 80 }], attrs: { attacking: 4, defending: 4, fitness: 3, goalkeeping: 1, possession: 4, set_pieces: 3, tactical: 7, technical: 5, working_with_youngsters: 9, determination: 13, authority: 10, motivating: 11, people_management: 10, tactical_knowledge: 12, adaptability: 13, physiotherapy: 1, sports_science: 1, judging_player_ability: 13, judging_player_potential: 14, judging_staff_ability: 8, analysing_data: 9, negotiating: 6 } },
-                { id: "own_6", uid: "10006", name: "Dr. Nagy Eszter", age: 38, team: "Felnőtt", job: "Head Physio", club: state.clubName, personality: "Profi", wage: "€950/hét", jobRatings: { physio: 18 }, knowledge: [{ dbId: 773, pct: 100 }], attrs: { attacking: 1, defending: 1, fitness: 6, goalkeeping: 1, possession: 1, set_pieces: 1, tactical: 2, technical: 1, working_with_youngsters: 6, determination: 15, authority: 12, motivating: 14, people_management: 14, tactical_knowledge: 3, adaptability: 10, physiotherapy: 17, sports_science: 11, judging_player_ability: 4, judging_player_potential: 4, judging_staff_ability: 7, analysing_data: 6, negotiating: 5 } },
-                { id: "own_4", uid: "10004", name: "Németh Balázs", age: 36, team: "U19", job: "Assistant Manager", club: state.clubName, personality: "Ambiciózus", wage: "€650/hét", jobRatings: { assistant_manager: 16, manager: 15, coach: 15 }, knowledge: [{ dbId: 773, pct: 100 }, { dbId: 790, pct: 70 }], attrs: { attacking: 12, defending: 12, fitness: 11, goalkeeping: 3, possession: 13, set_pieces: 10, tactical: 13, technical: 13, working_with_youngsters: 17, determination: 15, authority: 13, motivating: 15, people_management: 14, tactical_knowledge: 13, adaptability: 11, physiotherapy: 1, sports_science: 2, judging_player_ability: 12, judging_player_potential: 14, judging_staff_ability: 9, analysing_data: 8, negotiating: 7 } }
+                { id: "own_1", uid: "10001", name: "Kovács Péter", age: 44, team: "Felnőtt", job: "Assistant Manager", prefJob: "", club: state.clubName, personality: "Profi", wage: "€1,400/hét", jobRatings: { assistant_manager: 18, coach: 16, manager: 14 }, knowledge: [{ dbId: 773, pct: 100 }, { dbId: 755, pct: 65 }], attrs: { attacking: 13, defending: 14, fitness: 10, goalkeeping: 4, possession: 14, set_pieces: 11, tactical: 15, technical: 14, working_with_youngsters: 13, determination: 15, authority: 14, motivating: 15, people_management: 16, tactical_knowledge: 16, adaptability: 12, physiotherapy: 2, sports_science: 3, judging_player_ability: 14, judging_player_potential: 14, judging_staff_ability: 11, analysing_data: 10, negotiating: 8 } },
+                { id: "own_2", uid: "10002", name: "Szabó Márton", age: 39, team: "Felnőtt", job: "Coach", prefJob: "", club: state.clubName, personality: "Elszánt", wage: "€900/hét", jobRatings: { coach: 19, fitness_coach: 12 }, knowledge: [{ dbId: 773, pct: 100 }, { dbId: 787, pct: 55 }], attrs: { attacking: 16, defending: 11, fitness: 12, goalkeeping: 2, possession: 15, set_pieces: 12, tactical: 14, technical: 16, working_with_youngsters: 14, determination: 16, authority: 14, motivating: 15, people_management: 12, tactical_knowledge: 13, adaptability: 11, physiotherapy: 1, sports_science: 2, judging_player_ability: 11, judging_player_potential: 12, judging_staff_ability: 8, analysing_data: 9, negotiating: 6 } },
+                { id: "own_3", uid: "10003", name: "Tóth Gergely", age: 41, team: "Felnőtt", job: "Chief Scout", prefJob: "", club: state.clubName, personality: "Tökéletes profi", wage: "€1,100/hét", jobRatings: { scout: 19, director_of_football: 12 }, knowledge: [{ dbId: 773, pct: 100 }, { dbId: 761, pct: 85 }, { dbId: 802, pct: 75 }, { dbId: 771, pct: 60 }], attrs: { attacking: 5, defending: 6, fitness: 4, goalkeeping: 1, possession: 5, set_pieces: 4, tactical: 8, technical: 6, working_with_youngsters: 10, determination: 15, authority: 11, motivating: 12, people_management: 11, tactical_knowledge: 14, adaptability: 16, physiotherapy: 1, sports_science: 1, judging_player_ability: 16, judging_player_potential: 17, judging_staff_ability: 12, analysing_data: 12, negotiating: 10 } },
+                { id: "own_5", uid: "10005", name: "Horváth Ádám", age: 35, team: "Felnőtt", job: "Scout", prefJob: "", club: state.clubName, personality: "Ambiciózus", wage: "€650/hét", jobRatings: { scout: 16 }, knowledge: [{ dbId: 773, pct: 100 }, { dbId: 794, pct: 80 }], attrs: { attacking: 4, defending: 4, fitness: 3, goalkeeping: 1, possession: 4, set_pieces: 3, tactical: 7, technical: 5, working_with_youngsters: 9, determination: 13, authority: 10, motivating: 11, people_management: 10, tactical_knowledge: 12, adaptability: 13, physiotherapy: 1, sports_science: 1, judging_player_ability: 13, judging_player_potential: 14, judging_staff_ability: 8, analysing_data: 9, negotiating: 6 } },
+                { id: "own_6", uid: "10006", name: "Dr. Nagy Eszter", age: 38, team: "Felnőtt", job: "Head Physio", prefJob: "", club: state.clubName, personality: "Profi", wage: "€950/hét", jobRatings: { physio: 18 }, knowledge: [{ dbId: 773, pct: 100 }], attrs: { attacking: 1, defending: 1, fitness: 6, goalkeeping: 1, possession: 1, set_pieces: 1, tactical: 2, technical: 1, working_with_youngsters: 6, determination: 15, authority: 12, motivating: 14, people_management: 14, tactical_knowledge: 3, adaptability: 10, physiotherapy: 17, sports_science: 11, judging_player_ability: 4, judging_player_potential: 4, judging_staff_ability: 7, analysing_data: 6, negotiating: 5 } },
+                { id: "own_4", uid: "10004", name: "Németh Balázs", age: 36, team: "U19", job: "Assistant Manager", prefJob: "", club: state.clubName, personality: "Ambiciózus", wage: "€650/hét", jobRatings: { assistant_manager: 16, manager: 15, coach: 15 }, knowledge: [{ dbId: 773, pct: 100 }, { dbId: 790, pct: 70 }], attrs: { attacking: 12, defending: 12, fitness: 11, goalkeeping: 3, possession: 13, set_pieces: 10, tactical: 13, technical: 13, working_with_youngsters: 17, determination: 15, authority: 13, motivating: 15, people_management: 14, tactical_knowledge: 13, adaptability: 11, physiotherapy: 1, sports_science: 2, judging_player_ability: 12, judging_player_potential: 14, judging_staff_ability: 9, analysing_data: 8, negotiating: 7 } }
             ];
             state.candidates = [
-                { id: "c_1", uid: "20001", name: "Marco Bellini", age: 47, club: "", job: "Assistant Manager", personality: "Tökéletes profi", wage: "-", jobRatings: { assistant_manager: 19, manager: 16, coach: 15 }, knowledge: [{ dbId: 776, pct: 100 }, { dbId: 796, pct: 70 }], attrs: { attacking: 15, defending: 15, fitness: 11, goalkeeping: 3, possession: 16, set_pieces: 13, tactical: 17, technical: 15, working_with_youngsters: 14, determination: 17, authority: 16, motivating: 17, people_management: 17, tactical_knowledge: 18, adaptability: 15, physiotherapy: 2, sports_science: 3, judging_player_ability: 16, judging_player_potential: 16, judging_staff_ability: 13, analysing_data: 12, negotiating: 11 } },
-                { id: "c_2", uid: "20002", name: "Carlos Silva", age: 43, club: "", job: "Scout", personality: "Elszánt", wage: "-", jobRatings: { scout: 19 }, knowledge: [{ dbId: 1651, pct: 100 }, { dbId: 1649, pct: 90 }, { dbId: 1653, pct: 80 }, { dbId: 1657, pct: 75 }, { dbId: 788, pct: 70 }], attrs: { attacking: 4, defending: 4, fitness: 3, goalkeeping: 1, possession: 4, set_pieces: 3, tactical: 7, technical: 5, working_with_youngsters: 11, determination: 16, authority: 11, motivating: 12, people_management: 11, tactical_knowledge: 15, adaptability: 18, physiotherapy: 1, sports_science: 1, judging_player_ability: 17, judging_player_potential: 18, judging_staff_ability: 10, analysing_data: 11, negotiating: 9 } },
-                { id: "c_3", uid: "20003", name: "Jean-Luc Moreau", age: 40, club: "Metz", job: "Scout", personality: "Profi", wage: "€1,200/hét", jobRatings: { scout: 18 }, knowledge: [{ dbId: 769, pct: 100 }, { dbId: 757, pct: 85 }, { dbId: 24, pct: 80 }, { dbId: 41, pct: 75 }], attrs: { attacking: 5, defending: 5, fitness: 3, goalkeeping: 1, possession: 5, set_pieces: 4, tactical: 8, technical: 5, working_with_youngsters: 12, determination: 15, authority: 11, motivating: 12, people_management: 12, tactical_knowledge: 14, adaptability: 17, physiotherapy: 1, sports_science: 1, judging_player_ability: 16, judging_player_potential: 17, judging_staff_ability: 9, analysing_data: 13, negotiating: 8 } },
-                { id: "c_4", uid: "20004", name: "Lukas Weber", age: 37, club: "", job: "Coach", personality: "Tökéletes profi", wage: "-", jobRatings: { coach: 19, fitness_coach: 14 }, knowledge: [{ dbId: 771, pct: 100 }, { dbId: 755, pct: 80 }], attrs: { attacking: 18, defending: 12, fitness: 14, goalkeeping: 2, possession: 17, set_pieces: 15, tactical: 17, technical: 18, working_with_youngsters: 16, determination: 17, authority: 16, motivating: 16, people_management: 14, tactical_knowledge: 15, adaptability: 13, physiotherapy: 2, sports_science: 4, judging_player_ability: 13, judging_player_potential: 14, judging_staff_ability: 10, analysing_data: 11, negotiating: 6 } },
-                { id: "c_5", uid: "20005", name: "Dr. Elena Conti", age: 34, club: "", job: "Physio", personality: "Profi", wage: "-", jobRatings: { physio: 19, sports_scientist: 13 }, knowledge: [{ dbId: 776, pct: 100 }], attrs: { attacking: 1, defending: 1, fitness: 8, goalkeeping: 1, possession: 1, set_pieces: 1, tactical: 2, technical: 1, working_with_youngsters: 8, determination: 16, authority: 12, motivating: 17, people_management: 15, tactical_knowledge: 3, adaptability: 12, physiotherapy: 19, sports_science: 14, judging_player_ability: 4, judging_player_potential: 4, judging_staff_ability: 8, analysing_data: 8, negotiating: 5 } }
+                { id: "c_1", uid: "20001", name: "Marco Bellini", age: 47, club: "", job: "Assistant Manager", prefJob: "", personality: "Tökéletes profi", wage: "-", jobRatings: { assistant_manager: 19, manager: 16, coach: 15 }, knowledge: [{ dbId: 776, pct: 100 }, { dbId: 796, pct: 70 }], attrs: { attacking: 15, defending: 15, fitness: 11, goalkeeping: 3, possession: 16, set_pieces: 13, tactical: 17, technical: 15, working_with_youngsters: 14, determination: 17, authority: 16, motivating: 17, people_management: 17, tactical_knowledge: 18, adaptability: 15, physiotherapy: 2, sports_science: 3, judging_player_ability: 16, judging_player_potential: 16, judging_staff_ability: 13, analysing_data: 12, negotiating: 11 } },
+                { id: "c_2", uid: "20002", name: "Carlos Silva", age: 43, club: "", job: "Scout", prefJob: "", personality: "Elszánt", wage: "-", jobRatings: { scout: 19 }, knowledge: [{ dbId: 1651, pct: 100 }, { dbId: 1649, pct: 90 }, { dbId: 1653, pct: 80 }, { dbId: 1657, pct: 75 }, { dbId: 788, pct: 70 }], attrs: { attacking: 4, defending: 4, fitness: 3, goalkeeping: 1, possession: 4, set_pieces: 3, tactical: 7, technical: 5, working_with_youngsters: 11, determination: 16, authority: 11, motivating: 12, people_management: 11, tactical_knowledge: 15, adaptability: 18, physiotherapy: 1, sports_science: 1, judging_player_ability: 17, judging_player_potential: 18, judging_staff_ability: 10, analysing_data: 11, negotiating: 9 } },
+                { id: "c_3", uid: "20003", name: "Jean-Luc Moreau", age: 40, club: "Metz", job: "Scout", prefJob: "", personality: "Profi", wage: "€1,200/hét", jobRatings: { scout: 18 }, knowledge: [{ dbId: 769, pct: 100 }, { dbId: 757, pct: 85 }, { dbId: 24, pct: 80 }, { dbId: 41, pct: 75 }], attrs: { attacking: 5, defending: 5, fitness: 3, goalkeeping: 1, possession: 5, set_pieces: 4, tactical: 8, technical: 5, working_with_youngsters: 12, determination: 15, authority: 11, motivating: 12, people_management: 12, tactical_knowledge: 14, adaptability: 17, physiotherapy: 1, sports_science: 1, judging_player_ability: 16, judging_player_potential: 17, judging_staff_ability: 9, analysing_data: 13, negotiating: 8 } },
+                { id: "c_4", uid: "20004", name: "Lukas Weber", age: 37, club: "", job: "Coach", prefJob: "", personality: "Tökéletes profi", wage: "-", jobRatings: { coach: 19, fitness_coach: 14 }, knowledge: [{ dbId: 771, pct: 100 }, { dbId: 755, pct: 80 }], attrs: { attacking: 18, defending: 12, fitness: 14, goalkeeping: 2, possession: 17, set_pieces: 15, tactical: 17, technical: 18, working_with_youngsters: 16, determination: 17, authority: 16, motivating: 16, people_management: 14, tactical_knowledge: 15, adaptability: 13, physiotherapy: 2, sports_science: 4, judging_player_ability: 13, judging_player_potential: 14, judging_staff_ability: 10, analysing_data: 11, negotiating: 6 } },
+                { id: "c_5", uid: "20005", name: "Dr. Elena Conti", age: 34, club: "", job: "Physio", prefJob: "", personality: "Profi", wage: "-", jobRatings: { physio: 19, sports_scientist: 13 }, knowledge: [{ dbId: 776, pct: 100 }], attrs: { attacking: 1, defending: 1, fitness: 8, goalkeeping: 1, possession: 1, set_pieces: 1, tactical: 2, technical: 1, working_with_youngsters: 8, determination: 16, authority: 12, motivating: 17, people_management: 15, tactical_knowledge: 3, adaptability: 12, physiotherapy: 19, sports_science: 14, judging_player_ability: 4, judging_player_potential: 4, judging_staff_ability: 8, analysing_data: 8, negotiating: 5 } }
             ];
             updateHeaderBadges();
             if (!silent) {
